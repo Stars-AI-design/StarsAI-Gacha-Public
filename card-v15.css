@@ -1,0 +1,143 @@
+/* V15: art-first, reversible collectible. Geometry and effects remain independent. */
+#info.card-view{margin:0;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding:0;background:#100e1d;overflow:auto;overscroll-behavior:contain}
+#info.card-view::backdrop{background:#090710}
+#info.card-view[open]{animation:card-room-in .4s ease-out both}
+@keyframes card-room-in{from{opacity:.25}to{opacity:1}}
+#info.card-view>form{display:none}
+#info.card-view #infoBody{min-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;position:relative;isolation:isolate;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));gap:12px;overflow:hidden}
+#info .card-view-bg{position:absolute;inset:-12%;z-index:-2;overflow:hidden;pointer-events:none}
+#info .card-view-bg img{width:100%;height:100%;object-fit:cover;aspect-ratio:auto;filter:blur(42px) saturate(.85) brightness(.45);animation:card-room-drift 15s ease-in-out infinite alternate;opacity:.75}
+#info .card-view-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 44%,#140c2012,#100e1ed4 70%,#100e1e)}
+@keyframes card-room-drift{from{transform:scale(1.06) translate(-2%,-1%)}to{transform:scale(1.16) translate(2%,1%)}}
+#info .card-view-head{width:min(100%,1120px);display:grid;grid-template-columns:1fr minmax(0,3fr) 1fr;align-items:center;gap:12px;z-index:3}
+#info .card-view-head h2{margin:0;line-height:1.2;font-size:clamp(1.15rem,3vw,2rem);text-align:center;overflow-wrap:anywhere}
+#info .card-view-head .rank-emblem{justify-self:start;font-size:.76rem;white-space:nowrap}
+#info #closeCard{justify-self:end;min-width:44px;padding:8px;font:400 1.6rem/1 var(--sans);border-radius:50%}
+#info .card-view-stage{display:grid;place-items:center;min-height:0;width:100%;position:relative;isolation:isolate;--rank-glow:#c8d5ee}
+#info .card-view-entry{width:min(100%,1050px,calc(min(72dvh,100dvh - 155px) * var(--art-r)));position:relative;aspect-ratio:var(--art-r);transform-origin:center;z-index:1}
+#info.card-view .inspect-surface{width:100%;height:100%;aspect-ratio:var(--art-r);margin:0;min-width:0;perspective:1500px;position:relative}
+#info .inspect-surface.data-side{touch-action:pan-y;cursor:auto;user-select:text}
+.card-book{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .78s cubic-bezier(.22,.76,.22,1)}
+.card-view-stage.turned .card-book{transform:rotateY(180deg)}
+.card-book-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px}
+.card-picture{transform:rotateY(0deg)}
+#info.card-view .inspect-card{border:1px solid var(--rank-glow);border-radius:12px;box-shadow:0 0 0 3px #ffffff12,0 22px 65px #060511bd,0 0 45px color-mix(in srgb,var(--rank-glow) 28%,transparent)}
+#info.card-view .inspect-card img{object-fit:cover;object-position:center}
+#info.card-view .inspect-border{inset:4px;border-color:color-mix(in srgb,var(--rank-glow) 45%,transparent);border-radius:8px}
+#info .card-data{transform:rotateY(180deg);overflow:hidden;isolation:isolate;background:#141123;border:1px solid var(--rank-glow);box-shadow:0 0 25px color-mix(in srgb,var(--rank-glow) 35%,transparent),0 20px 70px #05040dc9}
+#info .card-data-bg{position:absolute;inset:0;z-index:-1;overflow:hidden}
+#info .card-data-bg img{width:100%;height:100%;object-fit:cover;aspect-ratio:auto;filter:blur(19px) saturate(.9) brightness(.57);transform:scale(1.13)}
+#info .card-data-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#100e20d0,#1e1934a6 45%,#121020e8);box-shadow:inset 0 0 0 5px #ffffff19}
+#info .card-data-scroll{height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:clamp(12px,3.4vw,36px);touch-action:pan-y;text-align:left}
+#info .data-header>span{font-size:.68rem;color:var(--rank-glow);letter-spacing:.2em;font-weight:700}
+#info .data-header h3{font:700 clamp(1.4rem,3.3vw,2.25rem)/1.25 var(--serif);margin:8px 0}
+#info .data-header p{font-size:.83rem;margin:0 0 8px;line-height:1.45}
+#info .card-data .creator-content{padding:2px 0 0}
+#info .card-data .creator-row{font-size:clamp(.78rem,1.4vw,.95rem)}
+#info .card-data .creator-row span{color:#f0e2f0}
+#info .card-view-controls{display:grid;justify-items:center;gap:6px;width:100%;z-index:2}
+#info .card-view-controls .foil-hint{margin:0;font-size:.82rem;color:#e8d8f1}
+#info .card-view-controls .detail-actions{display:flex;justify-content:center;gap:8px;margin:0;flex-wrap:wrap}
+#info .card-view-controls button{min-height:44px}
+#info.card-view .rank-normal{--rank-glow:#c6d5e1}
+#info.card-view .rank-rare{--rank-glow:#a9d7ff}
+#info.card-view .rank-legendary{--rank-glow:#ffe2a0}
+/* Tier-specific effects: silver reflection, blue pulse, and champagne spectrum. */
+.rank-idle{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;overflow:hidden}
+#info .rank-normal .rank-idle{box-shadow:inset 0 0 15px #c0d9f759;animation:normal-rim 4.8s ease-in-out infinite}
+#info .rank-rare .rank-idle{box-shadow:inset 0 0 25px #9acfffbd;animation:rare-rim 3.6s ease-in-out infinite}
+#info .rank-legendary .rank-idle{background:linear-gradient(115deg,transparent 34%,#97dcff31 44%,#f1b6ff40 49%,#fff1ae3d 53%,transparent 65%);background-size:270% 100%;mix-blend-mode:screen;box-shadow:inset 0 0 18px #ffdca3b4;animation:legend-sheen 5.6s linear infinite}
+@keyframes normal-rim{0%,100%{opacity:.12}50%{opacity:.75}}
+@keyframes rare-rim{0%,100%{opacity:.3}35%{opacity:1}65%{opacity:.52}}
+@keyframes legend-sheen{0%,17%{background-position:150% 0;opacity:.3}45%{opacity:1}75%,100%{background-position:-130% 0;opacity:.72}}
+/* Intro and table idle: large, visible ambient movement, no hitbox motion. */
+#show .scene-idle{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;isolation:isolate}
+#show .scene-idle i{display:block;position:absolute;pointer-events:none}
+#show .scene.sealed .scene-idle i:first-child{width:min(77vw,620px);aspect-ratio:1;left:50%;top:50%;border-radius:50%;background:conic-gradient(from 30deg,transparent 8%,#e8c9954b 13%,transparent 25%,transparent 53%,#b6c3ff52 67%,transparent 80%);mask-image:radial-gradient(circle,transparent 55%,#000 57%,#000 59%,transparent 61%);translate:-50% -50%;animation:seal-constellation 17s linear infinite}
+#show .scene.sealed .scene-idle i:nth-child(2){inset:0;background:radial-gradient(ellipse at 50% 56%,#d3a9ff32,transparent 45%);animation:seal-ambient 5s ease-in-out infinite}
+@keyframes seal-constellation{to{rotate:360deg}}@keyframes seal-ambient{0%,100%{opacity:.4;scale:1}50%{opacity:1;scale:1.13}}
+#show .scene.sealed .pack-tear:not(.pulling):not(.opening){animation:seal-hover-visible 4.2s ease-in-out infinite}
+@keyframes seal-hover-visible{0%,100%{translate:0 0;rotate:-.5deg}50%{translate:0 -15px;rotate:.5deg}}
+#show .scene.board .scene-idle i:first-child{inset:-25%;background:conic-gradient(from 100deg at 50% 49%,transparent 10%,#9281d822 22%,transparent 38%,transparent 63%,#f9bd8e29 75%,transparent 89%);animation:table-nebula 24s linear infinite;mask-image:radial-gradient(ellipse,#000 15%,transparent 65%)}
+#show .scene.board .scene-idle i:nth-child(2){width:45%;height:53%;top:20%;left:-15%;background:radial-gradient(ellipse,#a4e4fb23,transparent 67%);animation:table-drift 12s ease-in-out infinite alternate}
+#show .scene.board .scene-idle i:nth-child(3){width:34%;height:40%;bottom:5%;right:-8%;background:radial-gradient(ellipse,#e9c38f30,transparent 68%);animation:table-drift 15s ease-in-out infinite alternate-reverse}
+@keyframes table-nebula{to{rotate:360deg}}@keyframes table-drift{from{translate:0 0;opacity:.55}to{translate:70% -14%;opacity:1}}
+#show .scene.pack-complete .scene-idle i:first-child{animation-duration:16s;background:conic-gradient(transparent,#af91ec2f,transparent 37%,#d6ab8042,transparent 72%,#8fcbff25,transparent)}
+/* Backs are deliberately distinctive even while waiting. */
+#show .tile.back-tier-rare:not(.revealed) .back::before,#show .tile.back-tier-legendary:not(.revealed) .back::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1}
+#show .tile.back-tier-rare:not(.revealed) .back::before{background:radial-gradient(circle at center,#c5e5ff5c,transparent 48%);animation:sr-heartbeat 3.1s ease-in-out infinite;box-shadow:inset 0 0 22px #91d7ffac}
+#show .tile.back-tier-legendary:not(.revealed) .back::before{background:linear-gradient(115deg,transparent 26%,#ffe5a455 44%,#f5d4ff55 49%,#9ee9ff4a 55%,transparent 71%);background-size:250% 100%;animation:legend-sheen 4.2s linear infinite;box-shadow:inset 0 0 18px #fff2bdb5}
+@keyframes sr-heartbeat{0%,100%{opacity:.24;scale:.96}40%{opacity:.95;scale:1}70%{opacity:.48;scale:.98}}
+#show .tile.back-tier-rare:not(.revealed) .back-rarity i{animation-duration:2.9s}
+#show .tile.back-tier-legendary:not(.revealed) .back-rarity i{animation-duration:3.6s}
+#show .tile.revealed.rare .front::after,#show .tile.revealed.legendary .front::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:3}
+#show .tile.revealed.rare .front::after{box-shadow:inset 0 0 16px #b3e3ffce;animation:rare-rim 3.8s ease-in-out infinite}
+#show .tile.revealed.legendary .front::after{background:linear-gradient(112deg,transparent 28%,#b1dfff3b 43%,#f8c5fa42 49%,#fff5b349 55%,transparent 73%);background-size:280% 100%;mix-blend-mode:screen;animation:legend-sheen 5.2s linear infinite;box-shadow:inset 0 0 17px #ffe8a9b0}
+/* Full-screen rarity cut-in: blurred art travels into the stage, then drifts.
+   It only becomes visible once the rare tile itself is reached. */
+#show .scene > .rare-scene{position:fixed;inset:0;z-index:10;isolation:isolate;animation:rarity-curtain var(--star-duration) linear both}
+#show .rare-art-field{position:absolute;inset:-9%;pointer-events:none;z-index:-1;overflow:hidden;animation:sr-art-arrive var(--star-duration) linear both}
+#show .rare-art-field img{width:100%;height:100%;object-fit:cover;object-position:center;filter:blur(25px) saturate(1.13) brightness(.76);transform:scale(1.09)}
+#show .rare-art-field::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,#110c211a,#110c217f 75%,#0b0917c4),linear-gradient(90deg,#100e235f,transparent 45%,#140e2866)}
+#show .legend-reveal .rare-art-field{animation-name:ssr-art-arrive}
+#show .legend-reveal .rare-art-field img{filter:blur(22px) saturate(1.25) brightness(.87)}
+@keyframes rarity-curtain{0%{opacity:0}5%,91%{opacity:1}100%{opacity:0}}
+@keyframes sr-art-arrive{0%{transform:translateX(110%) scale(1.06);opacity:0;animation-timing-function:cubic-bezier(.08,.76,.2,1)}23%{transform:translateX(0) scale(1.03);opacity:.95;animation-timing-function:ease-out}83%{transform:translateX(-2%) scale(1.12);opacity:.95}100%{transform:translateX(-4%) scale(1.16);opacity:.25}}
+@keyframes ssr-art-arrive{0%{transform:translate3d(-108%,12%,0) scale(1.27);opacity:0;animation-timing-function:cubic-bezier(.09,.74,.19,1)}24%{transform:translate3d(0,0,0) scale(1.08);opacity:1;animation-timing-function:ease-out}83%{transform:translate3d(1%,-1%,0) scale(1.19);opacity:1}100%{transform:scale(1.27);opacity:.2}}
+#show .rare-wide,#show .portrait-rare .rare-wide{animation:rare-focus calc(var(--star-duration) - var(--reveal-delay)) linear both;transform-origin:center}
+#show .legend-reveal .rare-wide{animation-name:legend-focus}
+@keyframes rare-focus{0%{opacity:0;transform:scale(.5);animation-timing-function:cubic-bezier(.07,.83,.18,1)}19%{opacity:1;transform:scale(1.085);animation-timing-function:cubic-bezier(.18,.76,.32,1)}60%{opacity:1;transform:scale(1)}86%{opacity:1;transform:scale(.985);animation-timing-function:cubic-bezier(.2,.58,.3,1)}100%{opacity:0;transform:scale(.78) translateY(3%)}}
+@keyframes legend-focus{0%{opacity:0;transform:scale(.28) rotate(-3deg);animation-timing-function:cubic-bezier(.08,.84,.17,1)}16%{opacity:1;transform:scale(1.12) rotate(0);animation-timing-function:cubic-bezier(.13,.63,.28,1)}55%{opacity:1;transform:scale(1)}85%{opacity:1;transform:scale(.98);animation-timing-function:cubic-bezier(.2,.65,.31,1)}100%{opacity:0;transform:scale(.72) translateY(5%)}}
+/* Album groups & accessible rarity filters. */
+.archive-filters{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 20px;padding:8px;background:#161526;border:1px solid #d2bad439;border-radius:10px}
+.archive-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.rank-tab{min-height:39px;border:1px solid transparent;border-radius:6px;padding:7px 13px;background:#fff0;color:#d2cbe1;display:flex;gap:10px;align-items:center;font-size:.88rem}
+.rank-tab span{font-size:.78rem;opacity:.75}
+.rank-tab[aria-pressed=true]{background:color-mix(in srgb,var(--rank-color,#e4d2f4) 17%,#1b1a2b);border-color:var(--rank-color,#e4d2f4);color:#fff}
+.archive-owned[aria-pressed=true]{border-color:#ded2f7;background:#c5b3f729;color:#fff}
+.rank-normal{--rank-color:#c4d0db}.rank-rare{--rank-color:#a8d3ff}.rank-legendary{--rank-color:#f8d79a}
+.rank-heading{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:13px 0 0;padding:0 0 9px;border-bottom:1px solid color-mix(in srgb,var(--rank-color) 36%,transparent)}
+.rank-heading:first-child{margin-top:0}
+.rank-heading h3{color:var(--rank-color);font:700 1.12rem/1.4 var(--serif);margin:0}
+.rank-emblem{border:1px solid var(--rank-color,#d4c3e3);color:var(--rank-color,#d4c3e3);background:color-mix(in srgb,var(--rank-color,#d4c3e3) 13%,#191627);padding:5px 10px;border-radius:5px;font-size:.89rem;letter-spacing:.08em;font-weight:800}
+.rank-count{margin-left:auto;color:#c6b9cb;font-size:.8rem}
+.archive-empty{grid-column:1/-1;color:#c6b9cb;padding:28px 0;text-align:center}
+#collection .collection-card .card-stamp{color:var(--rank-color);border-color:color-mix(in srgb,var(--rank-color) 62%,transparent);z-index:4}
+#collection .collection-card.collected.rank-rare{border-color:#9bceff72;box-shadow:0 0 16px #9cbeff1d}
+#collection .collection-card.collected.rank-legendary{border-color:#f8dba2ae;box-shadow:0 0 20px #ffce802b}
+#collection .collection-card.in-viewport.collected.rank-rare .archive-art::before{box-shadow:inset 0 0 18px #a7d9ffc4;animation:rare-rim 3.6s infinite}
+#collection .collection-card.in-viewport.collected.rank-legendary .archive-art::before{background:linear-gradient(117deg,transparent 36%,#b0d6ff38 46%,#edd0ff3d 51%,#ffefb03d 57%,transparent 66%);background-size:250% 100%;animation:legend-sheen 5.4s linear infinite}
+@media(max-width:650px){
+ #info.card-view #infoBody{gap:7px;padding-inline:10px;grid-template-rows:auto minmax(0,1fr) auto}
+ #info .card-view-head{gap:4px;grid-template-columns:auto minmax(0,1fr) auto}
+ #info .card-view-head .rank-emblem{font-size:.65rem;padding:4px 6px}
+ #info .card-view-head h2{font-size:clamp(.95rem,4.5vw,1.4rem)}
+ #info .card-view-entry{width:min(100%,calc(min(69dvh,100dvh - 165px) * var(--art-r)))}
+ #info .card-view-controls button{font-size:.86rem;padding:8px 10px}
+ #info .card-data-scroll{padding:13px}
+ #info .card-data .creator-row{font-size:.81rem}
+ .rank-tab{padding:6px 9px;gap:6px;min-height:36px}.archive-owned{min-height:36px;font-size:.82rem;padding:5px 10px}
+ .rank-heading{gap:7px}.rank-heading h3{font-size:1rem}
+}
+@media(prefers-reduced-motion:reduce){
+ #info.card-view[open],#info .card-view-bg img,#info .rank-idle,#show .scene-idle i,#show .scene.sealed .pack-tear,#show .tile .back::before,#show .tile .front::after,#collection .collection-card .archive-art::before,#show .rare-art-field,#show .rare-wide,#show .scene > .rare-scene{animation:none!important}
+ .card-book{transition:none!important}
+ #show .rare-art-field{transform:none!important;opacity:.8!important}
+}
+/* Preserve floating idle even when the seal receives initial keyboard focus and
+   override the earlier, more specific waiting rule. */
+#show .scene.sealed .pack-tear:not(.pulling):not(.opening):not(:hover):not(:focus-visible){animation:seal-hover-visible 4.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){#show .scene.sealed .pack-tear:not(.pulling):not(.opening):not(:hover):not(:focus-visible){animation:none!important}}
+/* A flip can expose a transformed face outside its layout box. Prevent that
+   transform (or the overscanned background) from scrolling the entire viewer.
+   The metadata surface itself stays vertically scrollable. */
+#info.card-view{overflow:clip}
+#info.card-view #infoBody{height:100dvh;min-height:100dvh;overflow:clip}
+/* Lobby idle has a visibly moving bright visual even before the next carousel
+   selection. The image itself stays crisp; the light moves around it. */
+.gate .pool-feature.active .feature-card:not(.side)::after{background:linear-gradient(112deg,transparent 27%,#d9e7ff21 43%,#fff0d849 50%,transparent 64%);background-size:270% 100%;animation:lobby-cover-glint 6s ease-in-out infinite}
+@keyframes lobby-cover-glint{0%,12%{background-position:150% 0}65%,100%{background-position:-130% 0}}
+.gate .pool-feature.active::before{opacity:.86;animation-duration:13s}
+.gate .pool-feature.active .feature-card:not(.side){animation:pack-hover 5.8s ease-in-out infinite,lobby-cover-float 4.8s ease-in-out infinite}
+@keyframes lobby-cover-float{0%,100%{translate:0 0}50%{translate:0 -10px}}
+@media(prefers-reduced-motion:reduce){.gate .pool-feature.active .feature-card:not(.side),.gate .pool-feature.active .feature-card:not(.side)::after{animation:none!important}}

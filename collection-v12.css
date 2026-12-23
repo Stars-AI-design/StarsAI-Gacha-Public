@@ -1,0 +1,105 @@
+/* Collection unlock, artwork-driven geometry, and independent depth planes */
+.gate{--tx:0px;--ty:0px;--near-x:0px;--near-y:0px;--near-r:0deg;--glow-x:50%;--glow-y:50%}
+.gate .pool-layer.active{transform:translate3d(var(--tx),var(--ty),0) scale(1.055);transition:opacity .57s cubic-bezier(.22,.65,.28,1),transform .34s cubic-bezier(.2,.7,.3,1)}
+.gate .pool-feature.active{transform:translate3d(var(--near-x),var(--near-y),0) rotate(var(--near-r));transition:opacity .52s,transform .31s cubic-bezier(.2,.7,.3,1),visibility 0s}
+.gate-embers{translate:calc(var(--near-x)*.55) calc(var(--near-y)*.55);transition:translate .38s ease-out}
+.gate::after{background:radial-gradient(ellipse at var(--glow-x) var(--glow-y),color-mix(in srgb,var(--pool-accent) 32%,transparent),transparent 56%)}
+.gate .cover-locked .feature-card img,.pool-choice.cover-locked img{filter:blur(19px) saturate(.77) brightness(.86);scale:1.12;transition:filter .6s ease,scale .6s ease}
+.gate .cover-locked .feature-card{overflow:hidden}
+.gate .cover-locked .feature-card::before{content:"SECRET ARTWORK";position:absolute;z-index:3;inset:auto 0 0;text-align:center;padding:10px 1px;font:650 .68rem/1.4 var(--sans);letter-spacing:.14em;background:linear-gradient(transparent,#121128c9);color:#ffeddd;pointer-events:none}
+.archive-art{position:relative;display:block;overflow:hidden;aspect-ratio:var(--art-r,1.25);background:#30223b;border-radius:6px;isolation:isolate;max-width:100%}
+#collection .cards{align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr));gap:15px}
+#collection .collection-card{overflow:hidden}
+#collection .collection-card .archive-art{max-height:340px;max-width:100%;width:min(100%,calc(340px * var(--art-r)));margin:0 auto}
+#collection .collection-card .archive-art img,#info .archive-art img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:inherit;max-height:none}
+.locked-art img{filter:blur(23px) saturate(.68) brightness(.63);transform:scale(1.17)}
+.locked-art::after{content:"";position:absolute;inset:0;background:linear-gradient(150deg,#17121f26,#1f1838a6);pointer-events:none}
+.lock-mark{position:absolute;z-index:2;inset:0;display:grid;align-content:center;justify-items:center;gap:6px;color:#f4e5e4;letter-spacing:.12em;font-size:.85rem;text-shadow:0 2px 14px #0a0915}
+.lock-mark svg{width:34px;height:34px;filter:drop-shadow(0 3px 12px #05040b)}
+.collection-card.uncollected .card-stamp{background:#161223d8}
+.collection-card.uncollected:hover{border-color:#dbb4e890;transform:translateY(-2px)}
+.collection-card.collected{border-color:color-mix(in srgb,var(--tone) 44%,transparent)}
+#info .pack-mini{cursor:pointer}
+#info .pack-mini .archive-art{width:min(100%,calc(230px * var(--art-r)));margin:auto;max-height:230px}
+#info .locked-preview{width:min(100%,380px,calc(42dvh * var(--art-r)));margin:0 auto}
+#info .locked-preview .archive-art{width:100%}
+#info .locked-preview .lock-mark svg{width:45px;height:45px}
+#info .generation-panel{margin:19px 0 0;border:1px solid #e4d0eb48;border-radius:12px;background:#1f1a2f;overflow:hidden;text-align:left}
+.generation-panel summary{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px 15px;cursor:pointer;list-style:none;background:linear-gradient(105deg,#39304c,#262139);color:#fff0e4;font-weight:650}
+.generation-panel summary::-webkit-details-marker{display:none}
+.generation-panel summary::after{content:"＋";font-size:1.1rem;color:#e9bfe2}
+.generation-panel[open] summary::after{content:"−"}
+.generation-panel summary small{font-size:.72rem;color:#d1bfd9;margin-left:auto;text-align:right}
+.gen-block,.gen-prompt{padding:12px 15px;border-top:1px solid #d9b7ea23}
+.gen-block h3,.gen-label{font-size:.9rem;font-weight:700;letter-spacing:.02em;color:#edcfe9;margin:0 0 7px}
+.gen-block ul{list-style:none;padding:0;margin:0;display:grid;gap:4px;overflow-wrap:anywhere;font-size:.88rem}
+.gen-loras li{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+.gen-loras b{font-size:.78rem;font-weight:600;color:#b7f2e7;white-space:nowrap}
+.gen-label{display:flex;align-items:center;justify-content:space-between}
+.gen-label button{min-height:30px;padding:4px 10px;font-size:.76rem}
+.gen-prompt pre{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto;margin:0;padding:11px;border-radius:6px;background:#110e1e;color:#f0e2f3;user-select:text}
+.gen-sample{display:grid;gap:1px;padding:7px 0;font-size:.83rem;overflow-wrap:anywhere}
+.gen-sample small{color:#cfbbd9;font-size:.72rem}
+#info .generation-panel p{padding:0 14px;color:#c9b8d6;font-size:.83rem;line-height:1.55}
+#show .rail .table{align-items:center}
+#show .rail .tile{--display-r:.71856;margin-inline:auto;width:min(100%,calc(48dvh * var(--display-r)));aspect-ratio:var(--display-r);transition:width .42s cubic-bezier(.21,.71,.24,1),aspect-ratio .42s cubic-bezier(.21,.71,.24,1),filter .23s,opacity .23s}
+#show .rail .tile.revealed{--display-r:var(--art-r)}
+/* Ratio matches the actual decoded preview, so the image fills the frame with no bars. */
+#show .rail .tile.revealed .front img{object-fit:cover;object-position:center}
+#show .rail .slot{align-self:center}
+#show .rare-wide,#show .portrait-rare .rare-wide{width:min(85%,780px,calc(65dvh * var(--art-r,1.5)));max-width:100%}
+#show .rare-wide .rare-window,#show .portrait-rare .rare-window{aspect-ratio:var(--art-r,1.5);height:auto}
+#show .rare-wide .rare-window img,#show .portrait-rare .rare-window img{object-fit:cover;object-position:center;animation:none}
+#info .inspect-surface{aspect-ratio:var(--art-r,.71856);width:min(100%,440px,calc(53dvh * var(--art-r,.71856)));min-width:0}
+#info .inspect-card img{object-fit:cover;object-position:center}
+#info .detail-art{width:auto;height:auto;max-width:100%;max-height:56dvh;margin-inline:auto}
+@media(max-width:650px){
+ #collection .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #collection .collection-card{padding:6px}
+ #collection .collection-card .archive-art{max-height:260px;width:min(100%,calc(260px * var(--art-r)))}
+ #show .rail .table,#show .pack-complete .rail .table{width:min(91vw,420px);margin:0 auto}
+ #show .rail .tile{width:min(100%,calc(45dvh * var(--display-r)))}
+ #show .rare-wide,#show .portrait-rare .rare-wide{width:min(90%,420px,calc(59dvh * var(--art-r,1.5)))}
+ #info .inspect-surface{width:min(100%,330px,calc(49dvh * var(--art-r,.71856)))}
+ .generation-panel summary{padding:12px 10px;gap:6px;font-size:.89rem}
+ .generation-panel summary small{font-size:.62rem}
+ .gen-block,.gen-prompt{padding:10px}
+}
+@media(max-height:650px) and (max-width:650px){
+ #show .rail .tile{width:min(100%,calc(37dvh * var(--display-r)))}
+ #show .pack-complete .rail .tile{width:min(100%,calc(31dvh * var(--display-r)))}
+ #show .rare-wide,#show .portrait-rare .rare-wide{width:min(91%,420px,calc(55dvh * var(--art-r,1.5)))}
+}
+@media(prefers-reduced-motion:reduce){
+ .gate .pool-layer.active,.gate .pool-feature.active,.gate-embers{transform:none!important;translate:none!important;transition:none!important}
+ #show .rail .tile{transition:none!important}
+}
+/* Distinguishable rarity even before a card is flipped. Symbols and text reinforce color. */
+#show .tile.back-tier-rare:not(.revealed) .back{
+ background-image:linear-gradient(145deg,#a6d1ff3a,#17162d13 38%,#8245a148 100%),url(assets/card-back.svg);
+ background-position:center;background-size:cover,100% 100%;
+ border:1px solid #b7daff;outline:1px solid #a2c9ff;outline-offset:-3px;
+ box-shadow:0 0 0 1px #c6c8ff8a,0 0 19px #a2a0f68a,0 10px 25px #050513ab
+}
+#show .tile.back-tier-legendary:not(.revealed) .back{
+ background-image:linear-gradient(145deg,#ffc96765,#d89a9c1a 36%,#9debf52c 61%,#ffce723f),url(assets/card-back.svg);
+ background-position:center;background-size:cover,100% 100%;
+ border:2px solid #ffdb80;outline:1px solid #ffecaf;outline-offset:-5px;
+ box-shadow:0 0 0 1px #fff0bba0,0 0 29px #ffd080aa,0 0 45px #e588b162,0 10px 25px #050513ab
+}
+#show .tile:not(.revealed) .back-rarity{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+#show .back-rarity i{position:absolute;width:72%;aspect-ratio:1;border-radius:50%;border:1px solid #d4d5ff86;box-shadow:0 0 16px #a6c9ed5a,inset 0 0 10px #e3d7ff48;background:radial-gradient(circle,transparent 54%,#d9c8ff41 57%,transparent 62%);animation:back-halo 3.8s ease-in-out infinite}
+#show .back-tier-legendary .back-rarity i{width:78%;border-color:#ffedb5d9;box-shadow:0 0 27px #ffd782aa,inset 0 0 25px #d9b3f874;background:conic-gradient(from 12deg,#ffcf93a5,transparent 17%,#cfb6ff5a 35%,transparent 49%,#abe4f785 66%,transparent 83%,#ffd88ea5);mask-image:radial-gradient(circle,transparent 56%,#000 61%,#000 68%,transparent 72%);animation:back-ring 4.8s linear infinite}
+#show .back-rarity b{position:absolute;bottom:9%;padding:2px 11px;border-radius:99px;border:1px solid #c8d3fa9e;background:#151426d7;font:800 clamp(.66rem,1vw,.91rem)/1.45 var(--sans);letter-spacing:.13em;color:#dcecff;text-shadow:0 0 8px #c7cbff}
+#show .back-tier-legendary .back-rarity b{border-color:#ffdf9be9;color:#ffe9b1;text-shadow:0 0 10px #ffcf70;background:#292033e5}
+#show .tile.back-tier-rare:not(.revealed),#show .tile.back-tier-legendary:not(.revealed){opacity:1}
+@keyframes back-halo{0%,100%{transform:scale(.91);opacity:.55}50%{transform:scale(1.05);opacity:1}}
+@keyframes back-ring{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#show .back-rarity i{animation:none!important}}
+/* Mouse sweep: normal cards may overlap their independent flips, rare scenes still interrupt. */
+@media(min-width:651px){
+ #show .rail .tile:not(.revealed){cursor:crosshair}
+ #show .rail .tile.sweep-turn .flipper{animation-duration:.42s}
+ #show .draw-guide .gesture-track{display:none}
+ #show .rail .tile:not(.revealed):hover .back{filter:brightness(1.11)}
+}

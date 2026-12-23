@@ -1,0 +1,74 @@
+/* Distinct idle choreography for each scene. All effects sit on independent
+   decorative layers, so pointer movement, card flips and reading are stable. */
+.creator-content{padding:5px 14px 11px}
+.creator-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid #dec9ec1a;font-size:.87rem}
+.creator-row span,.creator-tags>span{color:#c6b5d2}
+.creator-row strong{color:#f7e4ee;font-weight:650;text-align:right;overflow-wrap:anywhere}
+.creator-tags{padding:11px 0 5px;font-size:.87rem}
+.creator-tags>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.creator-chip{display:inline-flex;padding:4px 10px;border:1px solid #cbb0e05e;border-radius:30px;background:#b998da15;color:#f4e5ff;font-size:.78rem}
+#info p.creator-protected{padding:8px 0 2px;margin:4px 0 0;line-height:1.55;font-size:.78rem;color:#baaac9}
+.gate .pool-feature .feature-card img,.pool-choice img{filter:none}
+.gate[data-pool]:not([data-pool=night]) .pool-feature .feature-card{
+ width:min(72%,430px,calc(53dvh * var(--cover-r,.67)));height:auto;aspect-ratio:var(--cover-r,.67);
+ padding:3px;overflow:hidden;max-height:100%;
+}
+.gate[data-pool]:not([data-pool=night]) .pool-feature .feature-card img{object-fit:cover;object-position:center}
+.gate .pool-feature.active{isolation:isolate}
+/* Lobby: slow orbit and a drifting distant light, separate from the parallax. */
+.gate .pool-feature.active::before{content:"";position:absolute;z-index:-1;width:min(88%,560px);aspect-ratio:1;border-radius:50%;pointer-events:none;
+ background:conic-gradient(from 25deg,transparent 0 10%,#e8f1ff24 15%,transparent 20% 48%,#ffdec42c 54%,transparent 62% 86%,#dcc8fe24 91%,transparent 98%);
+ mask-image:radial-gradient(circle,transparent 58%,#000 62%,#000 66%,transparent 70%);animation:lobby-orbit 19s linear infinite}
+.gate .pool-feature.active::after{content:"";position:absolute;width:60%;height:56%;z-index:-2;background:radial-gradient(ellipse,#e9cae935,transparent 69%);pointer-events:none;animation:lobby-illumination 8s ease-in-out infinite alternate}
+@keyframes lobby-orbit{to{rotate:360deg}}
+@keyframes lobby-illumination{from{translate:-9% 7%;scale:.94;opacity:.5}to{translate:10% -4%;scale:1.18;opacity:1}}
+.gate .pool-choice[aria-pressed=true] .pool-thumb::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 38%,#ffeed71c 49%,transparent 60%);background-size:250% 100%;animation:shelf-glint 8.5s linear infinite}
+@keyframes shelf-glint{0%,45%{background-position:150% 0}75%,100%{background-position:-130% 0}}
+/* Seal waiting: weightless suspension, plinth breath, and a traveling capsule light. */
+#show .scene.sealed .pack-tear:not(.pulling):not(.opening):not(:hover):not(:focus-visible){animation:seal-hover 4.8s cubic-bezier(.42,0,.58,1) infinite}
+#show .scene.sealed .pack-plinth::before{animation:plinth-breath 5.2s ease-in-out infinite}
+#show .scene.sealed .pack-tear:not(.pulling):not(.opening) .pack-cap::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(103deg,transparent 32%,#fff2cc37 46%,#fce5ae0a 55%,transparent 67%);background-size:300% 100%;animation:seal-foil 6.2s linear infinite}
+@keyframes seal-hover{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@keyframes plinth-breath{0%,100%{opacity:.52;scale:.97}50%{opacity:1;scale:1.07}}
+@keyframes seal-foil{0%,30%{background-position:135% 0}65%,100%{background-position:-135% 0}}
+/* Table: two traveling boundary lights, and independently phased normal backs. */
+#show .scene.board:not(.pack-complete) .salon-runway::before,#show .scene.board:not(.pack-complete) .salon-runway::after{width:20%;height:2px;background:linear-gradient(90deg,transparent,#d3bbf4c0,#fff0bb,transparent);animation:rail-run 5.4s ease-in-out infinite;box-shadow:0 0 8px #cfadff40}
+#show .scene.board:not(.pack-complete) .salon-runway::after{animation-direction:reverse;animation-delay:-2.1s}
+@keyframes rail-run{0%,100%{translate:0 0;opacity:.2}50%{translate:calc(3.2 * 100%) 0;opacity:.9}}
+#show .tile.back-tier-normal:not(.revealed) .back::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(130deg,transparent 38%,#a7a8ff14 45%,#f6e3ff38 50%,transparent 63%);background-size:275% 100%;animation:back-silk 7.2s linear infinite;animation-delay:calc(var(--i,0)*-.63s)}
+@keyframes back-silk{0%,30%{background-position:140% 0}58%,100%{background-position:-125% 0}}
+/* The unveiled cards have a subtle rim instead of repeating back-card motion. */
+#show .tile.revealed:not(.foil) .front::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border:1px solid transparent;border-radius:inherit;box-shadow:inset 0 0 11px #d1b2f64a;animation:card-breath 5.8s ease-in-out infinite;animation-delay:calc(var(--i,0)*-.4s)}
+@keyframes card-breath{0%,100%{opacity:.12}55%{opacity:.72}}
+#show .scene.pack-complete .salon-runway{animation:collection-aurora 6.2s ease-in-out infinite alternate}
+#show .scene.pack-complete .draw-pip.pip-open{animation:completion-pip 4.8s ease-in-out infinite;animation-delay:calc(var(--pip-delay,0)*.2s)}
+@keyframes collection-aurora{from{box-shadow:inset 0 0 22px #af96de12,0 0 20px #c8a1e015}to{box-shadow:inset 0 0 48px #ebc8f12b,0 0 30px #c3b5f231}}
+@keyframes completion-pip{0%,70%,100%{opacity:.67}82%{opacity:1;box-shadow:0 0 9px #ffe8c5}}
+/* Collection: pixel-free locked archive scan and a quiet acquired frame glint.
+   Observe only on-screen items so imported folders can be large. */
+.collection-card.in-viewport .locked-art::before,#info .locked-preview .locked-art::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,transparent 34%,#e4dcff1f 47%,transparent 58%);background-size:100% 260%;animation:archive-scan 7.8s ease-in-out infinite;animation-delay:calc(var(--idle-index,0)*-.29s)}
+@keyframes archive-scan{0%,100%{background-position:0 130%}50%{background-position:0 -30%}}
+.collection-card.in-viewport.collected .archive-art::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;border:1px solid transparent;box-shadow:inset 0 0 12px color-mix(in srgb,var(--tone) 42%,transparent);animation:archive-rim 6.6s ease-in-out infinite;animation-delay:calc(var(--idle-index,0)*-.36s)}
+@keyframes archive-rim{0%,100%{opacity:.13}45%{opacity:.8}}
+/* Inspection: an iridescent caustic at rest, independent of cursor tracking.
+   Standard illustration and final keepsake use quiet perimeter lights. */
+#info[open] .inspect-surface:not(.tracking) .inspect-card::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(121deg,transparent 34%,#a8dbf31c 44%,#f4bdf126 49%,#fff4d62b 53%,transparent 64%);background-size:310% 100%;mix-blend-mode:screen;animation:inspection-caustic 9.5s ease-in-out infinite}
+@keyframes inspection-caustic{0%,20%{background-position:135% 0}75%,100%{background-position:-125% 0}}
+#info[open] .detail-art,#info[open] .memory-preview img{animation:detail-perimeter 6.8s ease-in-out infinite}
+@keyframes detail-perimeter{0%,100%{box-shadow:0 0 9px #af98d721}50%{box-shadow:0 0 24px #e7c2d64a}}
+#importDialog[open]{animation:import-breathe 6s ease-in-out infinite}
+@keyframes import-breathe{0%,100%{box-shadow:0 20px 80px #080611bf}50%{box-shadow:0 20px 80px #080611bf,0 0 20px #c4a8f12b}}
+@media(max-width:650px){
+ .gate[data-pool]:not([data-pool=night]) .pool-feature .feature-card{width:min(82%,240px,calc(31dvh * var(--cover-r,.67)));height:auto}
+ .gate .pool-feature.active::before{width:min(80%,270px)}
+ #show .scene.board:not(.pack-complete) .salon-runway::before,#show .scene.board:not(.pack-complete) .salon-runway::after{width:19%}
+ .creator-content{padding:5px 10px 9px}
+ .creator-row{font-size:.83rem}
+}
+@media(max-height:650px) and (max-width:650px){.gate[data-pool]:not([data-pool=night]) .pool-feature .feature-card{width:min(75%,200px,calc(25dvh * var(--cover-r,.67)))}}
+@media(prefers-reduced-motion:reduce){
+ .gate .pool-feature.active::before,.gate .pool-feature.active::after,.gate .pool-choice .pool-thumb::after,
+ #show .scene.sealed .pack-tear,#show .scene.sealed .pack-plinth::before,#show .scene.sealed .pack-cap::after,
+ #show .salon-runway,#show .salon-runway::before,#show .salon-runway::after,#show .tile .back::before,#show .tile .front::after,#show .draw-pip,
+ .collection-card .archive-art::before,#info .locked-preview .locked-art::before,#info .inspect-card::before,#info .detail-art,#info .memory-preview img,#importDialog{animation:none!important;translate:none!important}
+}

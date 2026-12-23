@@ -1,0 +1,53 @@
+/* Independent in-page restoration tool, consistent with the existing salon. */
+.gate-unmix{display:inline-flex;margin:9px 0 0;border-color:#e6d4ef76;background:#19142bb0;min-height:36px;border-radius:24px;padding:7px 17px;color:#eaddf7;font-size:.84rem}
+.gate-unmix:hover{background:#433356d9;border-color:#f2dcbc}
+.gate-unmix span{font-size:.8rem;opacity:.7}
+#unmixDialog{width:min(620px,calc(100% - 28px));padding:clamp(15px,4vw,27px);background:linear-gradient(125deg,#292137,#171426);max-height:92dvh;overflow:auto;color:#f7edfa}
+.unmix-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.unmix-head h2{font-size:clamp(1.45rem,5vw,2.2rem);margin:7px 0 0}
+.unmix-head #unmixClose{min-width:40px;padding:4px;border-radius:50%;font-size:1.4rem}
+.unmix-intro{font-size:.91rem;line-height:1.65;color:#d9c9df;margin:12px 0 18px}
+#unmixDrop{display:grid;justify-items:center;align-content:center;gap:6px;width:100%;min-height:145px;border:1px dashed #c6addb8c;color:#ecdff5;background:linear-gradient(130deg,#3d2e4a9e,#1c183080);border-radius:12px;padding:18px 12px;text-align:center;cursor:pointer}
+#unmixDrop:hover,#unmixDrop.drag-over{border-color:#ffdca9;background:#4a3659}
+.unmix-icon{font-size:2rem;line-height:1;color:#ffe2ac}
+#unmixDrop strong{font-size:1.02rem}
+#unmixDrop span:last-child{color:#cab9d6;font-size:.8rem}
+#unmixStatus{font-size:.86rem;color:#decce7;min-height:1.5em;margin:13px 0}
+#unmixStatus[data-state=busy]{color:#ffdda9}
+#unmixStatus[data-state=done]{color:#bdeee6}
+#unmixStatus[data-state=error]{color:#ffadba}
+#unmixResult{display:block;max-width:100%;width:auto;height:auto;max-height:48dvh;object-fit:contain;margin:12px auto;border-radius:6px;border:1px solid #d6c0e35e}
+#unmixSave{display:flex;width:fit-content;margin:14px auto 0}
+#unmixResult[hidden],#unmixSave[hidden]{display:none!important}
+.unmix-note{color:#bbadc9;font-size:.77rem;line-height:1.55;margin-top:14px}
+#info .save-card-image{display:inline-flex;min-height:39px;padding:7px 12px;margin:7px 0 9px;border-radius:7px;color:#22162b;font-size:.83rem;text-shadow:none;box-shadow:0 4px 16px #c6a29c33;touch-action:manipulation}
+#info .card-data-scroll .save-note{margin:0 0 5px;font-size:.73rem;color:#e5d2e8}
+#info .inspect-card.art-loading img,#info .inspect-card.art-failed img{opacity:0}
+#info .inspect-card.art-loading::after,#info .inspect-card.art-failed::after{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#181528;color:#eadcf5;font:650 .8rem/1.4 var(--sans);content:"图片载入中…";pointer-events:none}
+#info .inspect-card.art-failed::after{content:"图片未加载成功，请关闭后重试"}
+/* Mobile detail surfaces: at rest exactly one flat texture is displayed.
+   During the actual drag use a single 3D parent; avoid nested tilts/blend masks
+   which can cause WebKit/low-memory GPUs to flicker or partially rasterize. */
+@media(max-width:650px),(pointer:coarse){
+ #info.card-view .card-view-bg img{animation:none!important;transform:scale(1.06);filter:blur(8px) saturate(.88) brightness(.72)}
+ #info.card-view .inspect-card{transform:none!important;transition:none!important;will-change:auto!important}
+ #info.card-view .inspect-card img{transform:none!important;animation:none!important;object-fit:cover;object-position:center}
+ #info.card-view .inspect-card .diffraction,#info.card-view .inspect-card .foil-grain,#info.card-view .inspect-card .specular,#info.card-view .inspect-card::before{display:none!important}
+ #info.card-view .rank-idle{background:none!important;mix-blend-mode:normal!important;animation:mobile-frame-breathe 4s ease-in-out infinite!important;box-shadow:inset 0 0 0 2px var(--rank-glow)!important;opacity:.7}
+ #info.card-view .card-book-face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+ #info.card-view .card-view-stage:not(.flip-dragging):not(.flip-settling) .card-book{transform:none!important;transition:none!important;transform-style:flat;will-change:auto}
+ #info.card-view .card-view-stage:not(.flip-dragging):not(.flip-settling):not(.turned) .card-data,#info.card-view .card-view-stage:not(.flip-dragging):not(.flip-settling).turned .card-picture{visibility:hidden;pointer-events:none}
+ #info.card-view .card-view-stage:not(.flip-dragging):not(.flip-settling):not(.turned) .card-picture,#info.card-view .card-view-stage:not(.flip-dragging):not(.flip-settling).turned .card-data{visibility:visible;transform:none;backface-visibility:visible;-webkit-backface-visibility:visible}
+ #show .tile.foil .front .diffraction,#show .tile.foil .front .foil-grain,#show .tile.foil .front .specular{display:none!important}
+ #show .tile.revealed.legendary .front::after{mask:none!important;background:none!important;border:2px solid #ffe6b4;animation:mobile-frame-breathe 3s ease-in-out infinite!important}
+ #show .tile.revealed.rare .front::after{animation:mobile-frame-breathe 3.5s ease-in-out infinite!important}
+}
+@keyframes mobile-frame-breathe{0%,100%{opacity:.55}50%{opacity:.95}}
+@media(max-width:650px){
+ .gate-unmix{margin-top:6px;min-height:32px;font-size:.78rem;padding:5px 13px}
+ #unmixDialog{padding:15px}
+ #unmixDrop{min-height:112px}
+ #info .save-card-image{min-height:37px}
+}
+@media(max-width:650px) and (max-height:650px){.gate:not([data-pool=night]) .gate-copy{padding-top:min(29vh,170px)}}
+@media(prefers-reduced-motion:reduce){#info.card-view .rank-idle,#show .tile.revealed .front::after{animation:none!important}}

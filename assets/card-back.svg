@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 334">
+<defs>
+ <linearGradient id="ink" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#3b314e"/><stop offset=".48" stop-color="#171e39"/><stop offset="1" stop-color="#482e47"/></linearGradient>
+ <linearGradient id="metal" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#aa8798"/><stop offset=".3" stop-color="#ffe1b3"/><stop offset=".54" stop-color="#9dabc4"/><stop offset=".8" stop-color="#fce7c6"/><stop offset="1" stop-color="#bb939d"/></linearGradient>
+ <radialGradient id="a"><stop stop-color="#7e668c" stop-opacity=".66"/><stop offset="1" stop-color="#141a30" stop-opacity="0"/></radialGradient>
+ <pattern id="stars" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r=".85" fill="#ead1b8" opacity=".48"/><circle cx="0" cy="0" r=".5" fill="#bda6d8" opacity=".6"/></pattern>
+ <g id="corner"><path d="M0 29V0h29M5 19V5h14" fill="none"/><circle cx="31" cy="0" r="1.5"/></g>
+</defs>
+<rect width="240" height="334" rx="13" fill="url(#ink)"/>
+<rect x="4" y="4" width="232" height="326" rx="10" fill="none" stroke="url(#metal)" stroke-width="2"/>
+<rect x="10" y="10" width="220" height="314" rx="7" fill="url(#stars)" stroke="#c1acd562" stroke-width=".65"/>
+<ellipse cx="120" cy="165" rx="100" ry="125" fill="url(#a)"/>
+<g fill="none" stroke="url(#metal)" opacity=".78">
+ <ellipse cx="120" cy="167" rx="83" ry="111" stroke-width=".7"/>
+ <ellipse cx="120" cy="167" rx="71" ry="99" stroke-width=".7" stroke-dasharray="2 5"/>
+ <ellipse cx="120" cy="167" rx="85" ry="36" transform="rotate(-33 120 167)" stroke-width=".85"/>
+ <ellipse cx="120" cy="167" rx="86" ry="36" transform="rotate(33 120 167)" stroke-width=".85"/>
+ <circle cx="120" cy="167" r="57" fill="#262039" stroke-width="1.4"/>
+ <circle cx="120" cy="167" r="51" stroke-width=".6"/>
+ <use href="#corner" transform="translate(18 18)"/><use href="#corner" transform="translate(222 18)scale(-1 1)"/><use href="#corner" transform="translate(18 316)scale(1 -1)"/><use href="#corner" transform="translate(222 316)scale(-1 -1)"/>
+</g>
+<g fill="url(#metal)"><path d="M82 155 76 121l31 22q13-8 26 0l31-22-6 34q13 12 3 29l-41 22-41-22q-10-17 3-29z"/><circle cx="120" cy="58" r="3"/><circle cx="120" cy="276" r="3"/><circle cx="38" cy="167" r="2.5"/><circle cx="202" cy="167" r="2.5"/></g>
+<g fill="none" stroke="#312139" stroke-width="2.6" stroke-linecap="round"><path d="M91 168l12 4m46-4-12 4m-22 11 5 4 5-4"/></g>
+<text x="120" y="84" text-anchor="middle" fill="#f5d9bd" font-family="Georgia,serif" font-size="9" letter-spacing="2">STAR MAIL</text>
+<text x="120" y="252" text-anchor="middle" fill="#f0d5bd" font-family="Georgia,serif" font-size="8" letter-spacing="1.7">NIGHT TEA</text>
+</svg>

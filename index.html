@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#150c21"><meta name="description" content="选择 StarsAI 插画卡包，拆封、翻卡与收藏。"><title>狐狐的夜茶馆 · 星柬收藏季</title><link rel="stylesheet" href="style.css?v=23"><link rel="stylesheet" href="salon.css?v=23"><link rel="stylesheet" href="atelier.css?v=23"><link rel="stylesheet" href="pools.css?v=23"><link rel="stylesheet" href="carousel.css?v=23"><script src="draw.js?v=23" defer></script><script src="pool-data.js?v=23" defer></script><link rel="stylesheet" href="collection-v12.css?v=23"><link rel="stylesheet" href="idle-v14.css?v=23"><link rel="stylesheet" href="card-v15.css?v=23"><link rel="stylesheet" href="card-v16.css?v=23"><link rel="stylesheet" href="card-v17.css?v=23"><link rel="stylesheet" href="card-v20.css?v=23"><link rel="stylesheet" href="card-v21.css?v=23"><link rel="stylesheet" href="card-v23.css?v=23"><script src="generation.js?v=23" defer></script><script src="creator-notes.js?v=23" defer></script><script src="app.js?v=23" defer></script><script src="atelier.js?v=23" defer></script><script src="idle-v14.js?v=23" defer></script><script src="unmix-core.js?v=23" defer></script><script src="unmix-ui.js?v=23" defer></script></head>
+<body>
+<header class="gate-nav">
+  <a class="gate-brand" href="#top" aria-label="狐狐的夜茶馆首页"><span class="gate-seal" aria-hidden="true">✦</span><span>狐狐的夜茶馆</span></a>
+  <nav aria-label="夜茶馆导航"><button id="importPool" type="button" class="gate-nav-link" title="导入已导出的 Eagle 文件夹">＋ 卡池</button><button id="previewFoil" type="button" class="gate-nav-link">全息收藏</button><a href="#collection" class="gate-nav-link">图鉴<span class="sr"> 已收藏 <span id="owned">0/8</span></span></a><button id="audio" class="gate-nav-link gate-audio" aria-pressed="false" type="button" title="切换音效">♪<span class="sr">音效关</span></button></nav>
+</header>
+<main id="top">
+<section class="gate" id="nightGate" aria-labelledby="hero-title">
+  <div id="poolVisuals" aria-hidden="true"></div>
+  <canvas class="lens-field gate-field" aria-hidden="true"></canvas><div class="gate-halo" aria-hidden="true"></div><div class="gate-embers" id="gateEmbers" aria-hidden="true"></div>
+  <div class="gate-copy">
+    <div class="gate-edition" id="poolEdition"><span aria-hidden="true">✦</span> 星柬收藏季</div>
+    <h1 id="hero-title">夜茶<em>邀请函</em></h1>
+    <p id="poolSubtitle">茶馆打烊了，灯还为你亮着。</p><div class="pool-count" id="poolCount">8 张 · 插画收藏</div>
+    <button id="play" class="gate-play" type="button">✦ &nbsp; 免费拆一包</button><button id="unmixButton" class="ghost gate-unmix" type="button">解混淆 <span aria-hidden="true">↗</span></button>
+  </div><div class="pool-dock"><div class="pool-dock-head"><span>SELECT COLLECTION</span><div class="pool-controls"><button id="poolPrev" aria-label="上一个卡包" type="button">‹</button><span id="poolPage" aria-hidden="true">01 / 02</span><button id="poolNext" aria-label="下一个卡包" type="button">›</button><button id="poolAuto" type="button" aria-pressed="false" aria-label="暂停自动轮播">Ⅱ</button></div></div><div class="pool-tabs" id="poolTabs" role="group" aria-label="选择卡包"></div><div class="pool-time" aria-hidden="true"><span id="poolTimer"></span></div></div><div id="poolAnnouncement" class="sr" role="status"></div>
+</section>
+<section id="collection" class="collection wrap" aria-labelledby="book-title"><div class="section-head"><div><div class="kicker"><span></span> ILLUSTRATION ARCHIVE</div><h2 id="book-title">星柬图鉴</h2></div><p id="archiveCount">八张夜茶星柬 · 点开查看</p></div><div class="draw-stat-strip" aria-label="累计抽卡记录"><div class="draw-stat"><small>当前卡池 · 累计抽数</small><strong id="currentDrawCount">0</strong><span> 张</span></div><div class="draw-stat"><small>全卡池 · 总抽数</small><strong id="allDrawCount">0</strong><span> 张</span></div><button id="oddsButton" class="ghost" type="button">出货率 <span aria-hidden="true">ⓘ</span></button></div><div id="archiveFilters" class="archive-filters"></div><div id="cards" class="cards"></div></section>
+<section class="shop wrap" id="pack" aria-labelledby="pack-title"><div><div class="kicker"><span></span> THE COMPLETE COLLECTION</div><h2 id="pack-title">夜茶插画集</h2><p id="packSummary">八张插画的固定套组预览。</p></div><button class="primary" id="viewPack">查看卡池图鉴</button></section>
+</main><footer class="wrap footer"><span>✦ &nbsp; STARS AI / FOX TEA ROOM</span><span>免费预览图 · 未接收款或发货</span></footer>
+<dialog id="show" aria-labelledby="stageTitle">
+ <div class="stage">
+  <div class="salon-decor" aria-hidden="true"></div><canvas class="lens-field stage-field" aria-hidden="true"></canvas><div class="atelier-orbit" aria-hidden="true"></div>
+  <header class="stage-header">
+   <div class="stage-identity"><span class="stage-emblem" aria-hidden="true">✧</span><span id="stagePoolName">狐狐的夜茶馆<small> / STAR MAIL</small></span></div>
+   <div class="stage-controls"><button id="stageSound" class="ghost" type="button" aria-pressed="false">♪ <span>音效关</span></button><button id="closeShow" class="ghost" type="button" aria-label="关闭开包桌">×</button></div>
+  </header>
+  <div class="scene" id="scene"></div><div id="stageLive" class="sr" role="status"></div>
+ </div>
+</dialog>
+<input id="folderPicker" type="file" webkitdirectory multiple accept="image/*" hidden><dialog id="importDialog" aria-labelledby="importTitle"><div><p class="tag">LOCAL COLLECTION</p><h2 id="importTitle">新增本地卡池</h2><p>从 Eagle 导出一个文件夹后选择它。所有可读取图片会成为卡池成员，原始分辨率用于分级。导入的预览只保存在当前浏览器，不会上传。</p><p id="importStatus" role="status"></p><button id="pickFolder" class="primary" type="button">选择图片文件夹</button><form method="dialog"><button class="ghost" id="closeImport">关闭</button></form></div></dialog><dialog id="info" aria-labelledby="infoTitle"><div id="infoBody"></div><form method="dialog"><button class="ghost">关闭</button></form></dialog>
+<dialog id="unmixDialog" aria-labelledby="unmixTitle"><div class="unmix-head"><div><p class="tag">STAR MAIL / IMAGE RESTORATION</p><h2 id="unmixTitle">还原你的插画</h2></div><button id="unmixClose" type="button" class="ghost" aria-label="关闭解混淆">×</button></div><p class="unmix-intro">选择保存的混淆图，浏览器会自动还原。文件只在当前设备处理，不会上传服务器。</p><input id="unmixFile" type="file" accept="image/png,image/webp,image/jpeg" hidden><button id="unmixDrop" type="button"><span class="unmix-icon" aria-hidden="true">▧</span><strong>选择混淆图片</strong><span>也支持拖入、粘贴图片</span></button><p id="unmixStatus" role="status" aria-live="polite"></p><img id="unmixResult" alt="解混淆结果" hidden><a id="unmixSave" class="primary" hidden>保存还原图 PNG</a><p class="unmix-note">使用小番茄兼容像素排列。请保留下载文件的原始尺寸，裁剪或重新缩放会破坏还原结果。此功能不是加密。</p></dialog>
+</body></html>

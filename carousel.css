@@ -1,0 +1,85 @@
+/* Data-driven exhibition shelf; real art makes the pack selector itself the visual. */
+#poolVisuals{display:contents}
+.full-pool-hero picture,.full-pool-hero img{width:100%;height:100%;display:block;overflow:hidden}
+.full-pool-hero img{object-fit:cover;object-position:63% top;animation:hero-breathe 12s ease-in-out infinite alternate;transform-origin:64% 40%}
+@keyframes hero-breathe{from{transform:scale(1.015) translate3d(0,0,0)}to{transform:scale(1.065) translate3d(-.5%,.3%,0)}}
+.gate .pool-layer.active.pool-ambient img{animation:ambient-breathe 11s ease-in-out infinite alternate}
+@keyframes ambient-breathe{from{transform:scale(1.12) translateX(-1%)}to{transform:scale(1.19) translateX(1%)}}
+.gate .pool-feature.active .feature-card{animation:pack-hover 5.8s ease-in-out infinite;box-shadow:0 26px 68px #050510ae,0 0 75px color-mix(in srgb,var(--pool-accent) 28%,transparent)}
+@keyframes pack-hover{0%,100%{transform:translateY(0) rotate(-4deg) rotateY(-6deg)}50%{transform:translateY(-10px) rotate(-2deg) rotateY(-2deg)}}
+.gate[data-pool]:not([data-pool=night]) .pool-feature .feature-card{height:94%;width:min(65%,370px);padding:4px;background:#17192b;border:1px solid var(--pool-accent)}
+.gate .pool-feature .feature-card img{object-fit:contain}
+.gate .pool-dock{width:min(calc(100% - 72px),1050px);border:none;background:linear-gradient(0deg,#0f1024e0,#1715279e);padding:9px 14px 14px;box-shadow:0 24px 65px #03061280;border-radius:15px;isolation:isolate}
+.pool-dock-head{padding:0 2px 11px;display:flex;align-items:center;justify-content:space-between;gap:9px;color:#d7cadb;font-size:.78rem;letter-spacing:.18em}
+.pool-controls{display:flex;align-items:center;gap:9px;font-size:.76rem;letter-spacing:.035em}
+.pool-controls button{display:grid;place-items:center;width:34px;height:34px;border:1px solid #e8d8f45c;border-radius:50%;background:#16152ab8;color:#f1e6ec;font-size:1.2rem;cursor:pointer;transition:background .25s,transform .25s}
+.pool-controls button:hover{background:#69506d;color:white;transform:scale(1.06)}
+#poolAuto{font-size:.83rem}
+.pool-tabs{display:flex;align-items:center;gap:13px;position:relative;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#a991bd55 transparent;padding:5px 6px 12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+.pool-choice{flex:0 0 clamp(160px,25vw,285px);height:clamp(98px,15vh,144px);display:block;position:relative;overflow:hidden;padding:0;border:1px solid #e6cbdf3c;border-radius:11px;scroll-snap-align:center;background:#1e1831;text-align:left;isolation:isolate;transform:scale(.95);filter:saturate(.73) brightness(.79);transition:transform .35s cubic-bezier(.17,.72,.22,1),filter .3s,border-color .25s,box-shadow .25s}
+.pool-choice .pool-thumb{position:absolute;inset:0;border-radius:inherit;height:100%;z-index:-2}
+.pool-choice .pool-thumb img{height:100%;width:100%;object-fit:cover;object-position:50% 25%;transition:transform .7s cubic-bezier(.18,.7,.24,1)}
+.pool-choice::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#14111fe4,#19182750 52%,transparent),linear-gradient(0deg,#161022c9,transparent 63%);pointer-events:none}
+.pool-choice-copy{position:absolute;inset:auto 13px 13px;text-shadow:0 2px 12px #090413;display:block}
+.pool-choice strong{font:750 clamp(1.15rem,2vw,1.8rem)/1.2 var(--serif);color:#fff4e5;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pool-choice small{display:block;font-size:.69rem;letter-spacing:.13em;font-weight:650;margin:0 0 5px;color:#fff2d8}
+.pool-choice[aria-pressed=true]{transform:scale(1);filter:none;border-color:var(--pool-accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--pool-accent) 48%,transparent),0 8px 30px color-mix(in srgb,var(--pool-accent) 24%,transparent)}
+.pool-choice[aria-pressed=true] .pool-thumb img{transform:scale(1.045)}
+.pool-choice:hover{transform:translateY(-3px) scale(1);filter:saturate(1) brightness(1)}
+.pool-choice[aria-pressed=true]::after{inset:auto 0 0;height:3px;border-radius:0;background:var(--pool-accent)}
+.pool-time{height:3px;overflow:hidden;border-radius:10px;background:#a995bc30;margin:1px 5px 0}
+.pool-time span{display:block;width:0;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--pool-accent) 50%,#fff),var(--pool-accent));transition:width .1s linear;box-shadow:0 0 7px var(--pool-accent)}
+#show.portrait-pool .front img{object-fit:contain;background:#241d36}
+#show:not([data-pool=night]) .pack-skin{background:linear-gradient(0deg,#171225eb 1%,transparent 36%),var(--pack-art) center center/contain no-repeat,#19192d}
+#show .tile.legendary .front{border-color:#ffe0aa;box-shadow:0 0 0 2px #f7d4986b,0 0 18px #ffc267ad,0 0 32px #eb95b87d}
+#show .tile.legendary .face-copy small{color:#ffe6a3}
+#show .legend-reveal{background:radial-gradient(ellipse at 50% 48%,#a3748d,#412956 34%,#101223 73%)}
+.legend-gate,.legend-rays{display:none;position:absolute;pointer-events:none}
+.legend-reveal .legend-gate{display:block;left:50%;top:50%;width:min(80vw,72dvh);aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:radial-gradient(circle,transparent 46%,#ffe9ac55 47%,transparent 49%,#ffffffb8 50%,#ffbd9085 51%,transparent 54%,#ffe2a33d 57%,transparent 59%);animation:legend-door var(--star-duration,4.2s) cubic-bezier(.18,.6,.22,1) both;box-shadow:0 0 60px #f9c18955}
+.legend-reveal .legend-rays{display:block;inset:-35%;background:conic-gradient(from 15deg,transparent,#ffe2aa30 16deg,transparent 29deg,#f8b3ed45 57deg,transparent 85deg,#aee7ff3d 140deg,transparent 177deg,#fff2bc4f 238deg,transparent 263deg,#b6b4ff5f 305deg,transparent 340deg);mask-image:radial-gradient(circle,#000 14%,#000b 35%,transparent 65%);animation:legend-rays 4s ease-out both}
+@keyframes legend-door{0%{transform:scale(.23) rotate(-40deg);opacity:0}24%{opacity:1;transform:scale(.9) rotate(-12deg)}34%{transform:scale(1.36);opacity:.96}65%{transform:scale(1.08);opacity:.62}100%{opacity:0;transform:scale(1.6)}}
+@keyframes legend-rays{0%{transform:scale(.18) rotate(-25deg);opacity:.15}32%{transform:scale(1.2) rotate(17deg);opacity:1}100%{transform:scale(1.42) rotate(32deg);opacity:.15}}
+#show .legend-reveal .rare-window{border-color:#ffe7b4;box-shadow:0 0 0 6px #ffe4af38,0 0 85px #ffcc7eb0,0 28px 80px #0c071e}
+#show .rare-window img{object-fit:contain}
+#show .portrait-rare .rare-wide{width:min(82%,390px,44dvh)}
+#show .portrait-rare .rare-window{aspect-ratio:.71}
+#show .portrait-rare .rare-window img{object-fit:contain}
+#importDialog{width:min(calc(100vw - 36px),460px);padding:23px;border:1px solid #d2b8ca69;background:#242037;color:#fff0e4;border-radius:18px;box-shadow:0 20px 80px #080611bf}
+#importDialog::backdrop{background:#0c0b1cbd;backdrop-filter:blur(6px)}
+#importDialog h2{font:700 1.65rem/1.2 var(--serif);margin:8px 0 14px}
+#importDialog p{line-height:1.6;margin-bottom:14px}
+#importDialog form{display:inline-block;margin-left:7px}
+#collection .cards{content-visibility:auto;contain-intrinsic-size:600px}
+@media(max-width:650px){
+ .full-pool-hero img{height:87%;object-position:50% 8%;animation:hero-breathe 13s ease-in-out infinite alternate}
+ .gate .pool-dock{width:calc(100% - 16px);padding:6px 8px 9px;margin-bottom:max(5px,env(safe-area-inset-bottom));border-radius:12px}
+ .pool-dock-head{padding-bottom:3px;font-size:.65rem}
+ .pool-controls{gap:6px}.pool-controls button{width:30px;height:30px}
+ .pool-tabs{gap:7px;padding:3px 4px 7px}
+ .pool-choice{flex:0 0 clamp(118px,39vw,156px);height:78px;border-radius:8px}
+ .pool-choice-copy{inset:auto 7px 8px}
+ .pool-choice strong{font-size:1.03rem}
+ .pool-choice small{font-size:.57rem;margin-bottom:2px;letter-spacing:.06em}
+ .gate[data-pool]:not([data-pool=night]) .pool-feature .feature-card{height:95%;width:min(63%,180px)}
+ .gate-nav-link#previewFoil{display:none}
+ .gate-nav .gate-nav-link{min-height:40px}
+}
+@media(max-height:650px) and (max-width:650px){
+ .pool-choice{height:65px}
+ .gate-copy{padding-bottom:7px}
+ .gate[data-pool]:not([data-pool=night]) .pool-feature .feature-card{height:96%}
+}
+@media(prefers-reduced-motion:reduce){
+ .full-pool-hero img,.gate .pool-layer.active.pool-ambient img,.gate .pool-feature.active .feature-card,.legend-reveal .legend-gate,.legend-reveal .legend-rays{animation:none!important}
+ .pool-choice,.pool-choice .pool-thumb img,.pool-time span{transition:none!important}
+}
+/* Prevent intrinsic carousel content width from expanding the hero's grid track. */
+.gate{grid-template-columns:minmax(0,1fr)}
+.gate .pool-dock,.pool-tabs,.gate-copy{min-width:0;box-sizing:border-box}
+.pool-choice-copy{min-width:0}
+.gate-copy h1{overflow-wrap:anywhere}
+@media(max-width:650px){
+ .gate .pool-dock{max-width:calc(100% - 16px)}
+ .gate-copy{max-width:calc(100% - 24px)}
+ .gate-play{max-width:100%;box-sizing:border-box}
+}

@@ -1,0 +1,84 @@
+/* V16: lighter frosted-glass art, left-to-right reveal, grab-and-turn gestures. */
+#show .rare-art-field img{filter:blur(8px) saturate(.94) brightness(.94);transform:scale(1.045)}
+#show .legend-reveal .rare-art-field img{filter:blur(7px) saturate(1.05) brightness(.98)}
+#show .rare-art-field::after{background:linear-gradient(115deg,#d9e6ff1c,#f6eff51f 38%,#241c413b 74%,#10122272),radial-gradient(ellipse at center,#0b0e1510,#15172c6c 87%);box-shadow:inset 0 0 75px #1411243b}
+#show .rare-art-field::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.24;background-image:radial-gradient(circle at center,#ebefff75 .45px,transparent .8px);background-size:4px 4px;mix-blend-mode:soft-light}
+#show .scene > .rare-scene{animation:rarity-glass-in var(--star-duration) linear both}
+@keyframes rarity-glass-in{0%{opacity:0}5%,100%{opacity:1}}
+#show .rare-art-field{animation-name:sr-glass-left}
+#show .legend-reveal .rare-art-field{animation-name:ssr-glass-left}
+@keyframes sr-glass-left{0%{transform:translateX(-112%) scale(1.04);opacity:0;animation-timing-function:cubic-bezier(.08,.76,.2,1)}24%{transform:translateX(0) scale(1.02);opacity:1;animation-timing-function:ease-out}80%{transform:translateX(1%) scale(1.07);opacity:1}100%{transform:translateX(2%) scale(1.09);opacity:1}}
+@keyframes ssr-glass-left{0%{transform:translateX(-114%) scale(1.13);opacity:0;animation-timing-function:cubic-bezier(.09,.74,.19,1)}24%{transform:translateX(0) scale(1.04);opacity:1;animation-timing-function:ease-out}83%{transform:translateX(1.6%) scale(1.12);opacity:1}100%{transform:translateX(3%) scale(1.15);opacity:1}}
+#show .rare-wide,#show .portrait-rare .rare-wide{animation-name:sr-land}
+#show .legend-reveal .rare-wide{animation-name:ssr-land}
+@keyframes sr-land{0%{opacity:0;transform:scale(.5);animation-timing-function:cubic-bezier(.07,.83,.18,1)}18%{opacity:1;transform:scale(1.08);animation-timing-function:cubic-bezier(.18,.76,.32,1)}65%{opacity:1;transform:scale(1)}100%{opacity:1;transform:scale(.96)}}
+@keyframes ssr-land{0%{opacity:0;transform:scale(.28) rotate(-3deg);animation-timing-function:cubic-bezier(.08,.84,.17,1)}16%{opacity:1;transform:scale(1.12) rotate(0);animation-timing-function:cubic-bezier(.13,.63,.28,1)}64%{opacity:1;transform:scale(1)}100%{opacity:1;transform:scale(.96)}}
+/* Reuse the art's color and readable contours under a finely textured pane.
+   Locked gallery thumbnails are intentionally NOT affected. */
+#info .card-view-bg img{filter:blur(10px) saturate(.9) brightness(.74);opacity:.84}
+#info .card-view-bg::after{background:radial-gradient(ellipse at center,#17112227,#100e1e90 77%,#100e1ec8),linear-gradient(105deg,#c1d6ec1a,#efe8f316 40%,#1815265a)}
+#info .card-data-bg img{filter:blur(8px) saturate(.89) brightness(.75);transform:scale(1.045)}
+#info .card-data-bg::after{background:linear-gradient(135deg,#111225ae,#29274483 42%,#101020c7);box-shadow:inset 0 0 0 5px #ffffff24}
+#info .card-data-bg::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at center,#ffffff63 .5px,transparent .8px) 0 0/4px 4px;opacity:.19;mix-blend-mode:soft-light}
+#info .card-data-scroll .creator-content,#info .card-data-scroll .data-header{position:relative;text-shadow:0 1px 4px #060712c2}
+#info .card-view-controls{gap:6px}
+#info .card-view-controls #foilHint{font-size:.94rem;letter-spacing:.03em;color:#f6ebf5}
+#info .card-view-controls #foilHint::before{content:"⇥ ";color:#e6cfa5;font-size:1.1rem}
+#info .card-view-controls #fav{min-height:38px;font-size:.82rem;background:#14132693}
+#info .inspect-surface{cursor:grab}
+#info .inspect-surface:active,#info .card-view-stage.flip-dragging .inspect-surface{cursor:grabbing}
+#info .card-view-stage.flip-dragging .card-book{transform:rotateY(var(--drag-angle,0deg));transition:none}
+#info .card-view-stage.flip-dragging .inspect-card{transform:none!important;transition:none}
+#info .card-view-stage.flip-dragging .inspect-surface{user-select:none}
+#info .card-data img{user-select:none;-webkit-user-drag:none;pointer-events:none}
+#info .inspect-surface.data-side{cursor:grab}
+#show .rail{user-select:none}
+#show .rail .tile:not(.revealed){cursor:grab}
+#show .rail.mouse-swiping,#show .rail.mouse-swiping .tile{cursor:grabbing}
+#show .rail.mouse-swiping .tile{touch-action:none}
+/* Pack rarity omen tied only to the already sampled deck. No card is awarded
+   or changed here. The cue is deliberately color/light, not a card identity. */
+#show .scene{--omen-light:#d9e5f8;--omen-deep:#b3bde1}
+#show .scene[data-pack-rank=rare]{--omen-light:#a3daff;--omen-deep:#7289f5}
+#show .scene[data-pack-rank=legendary]{--omen-light:#ffe4a0;--omen-deep:#df9fdc}
+#show .pack-omen{position:absolute;z-index:4;inset:-12%;border-radius:18px;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 31%,var(--omen-light),transparent 48%);mix-blend-mode:screen;filter:blur(7px)}
+#show .pack-tear.pulling .pack-omen{opacity:calc(var(--pull,0)*.65)}
+#show .pack-tear.opening .pack-omen{animation:pack-omen-flash .65s ease-out both}
+#show .scene[data-pack-rank=legendary] .pack-omen{background:conic-gradient(from 35deg at 50% 30%,transparent,#ffe6b0a0,#daafff65,#a6eaff80,transparent 70%),radial-gradient(ellipse at 50% 31%,#fff2c7,transparent 44%);filter:blur(5px)}
+@keyframes pack-omen-flash{0%{opacity:.15;scale:.82}37%{opacity:.95;scale:1.13}100%{opacity:.1;scale:1.45}}
+#show .scene.fresh-pack .scene-idle::after{content:"";position:absolute;inset:-18%;pointer-events:none;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--omen-light) 52%,transparent),color-mix(in srgb,var(--omen-deep) 24%,transparent) 33%,transparent 64%);animation:table-omen 1.65s ease-out both}
+#show .scene[data-pack-rank=legendary].fresh-pack .scene-idle::after{background:conic-gradient(from 30deg,transparent,#faddab5f 21%,#b7b3ff41 31%,transparent 48%,#f9bce05c 78%,#a7e9ff43 87%,transparent);mask-image:radial-gradient(ellipse,#0008,transparent 67%)}
+@keyframes table-omen{0%{opacity:0;scale:.85}20%{opacity:.9;scale:1}100%{opacity:0;scale:1.18}}
+@media(prefers-reduced-motion:reduce){
+ #show .scene > .rare-scene,#show .rare-art-field,#show .rare-wide,#show .pack-omen,#show .scene.fresh-pack .scene-idle::after{animation:none!important}
+ #show .pack-tear.opening .pack-omen{opacity:.6}
+ #info .card-view-stage.flip-dragging:not(.turned) .card-book{transform:none}
+ #info .card-view-stage.flip-dragging.turned .card-book{transform:rotateY(180deg)}
+}
+/* High-grade cards must be distinguishable after reveal, even at eight-up
+   desktop scale. Solid luminous edges remain visible between shimmer passes. */
+#show .tile.revealed.rare .front{border:2px solid #c2e9ff;outline:1px solid #8dbdff;outline-offset:1px;box-shadow:0 0 0 2px #789bf49c,0 0 21px #8dcaffbe,inset 0 0 10px #a7d6ff}
+#show .tile.revealed.legendary .front{border:3px solid #ffe3a5;outline:1px solid #fff6ca;outline-offset:2px;box-shadow:0 0 0 3px #e9ad6394,0 0 24px #ffc676e8,0 0 43px #f0b5e68c}
+#show .tile.revealed.rare .front::after{border:2px solid #b4dfffad;box-shadow:inset 0 0 20px #9cceffbf;animation:sr-frame-light 3.2s ease-in-out infinite}
+#show .tile.revealed.legendary .front::after{padding:3px;background:linear-gradient(115deg,#fff1bb,#f7b9de,#b8e6ff,#ffeea3,#fff7ce,#e9acfc,#ffe9a6) border-box;background-size:280% 100%;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;mix-blend-mode:normal;box-shadow:none;animation:ssr-frame-light 5s linear infinite}
+@keyframes sr-frame-light{0%,100%{opacity:.66}50%{opacity:1}}
+@keyframes ssr-frame-light{0%{background-position:0% 0;opacity:.92}50%{background-position:100% 0;opacity:1}100%{background-position:0% 0;opacity:.92}}
+#info.card-view .rank-rare .inspect-card{border:2px solid #c2e9ff;box-shadow:0 0 0 2px #8dbdff8f,0 0 35px #88baed88,0 18px 60px #060511bd}
+#info.card-view .rank-legendary .inspect-card{border:3px solid #ffe6a9;box-shadow:0 0 0 2px #fff5bd9f,0 0 38px #ffcd909c,0 0 65px #e8afe44e,0 18px 60px #060511bd}
+@media(prefers-reduced-motion:reduce){#show .tile.revealed.rare .front::after,#show .tile.revealed.legendary .front::after{animation:none!important}}
+/* Rare演出可点任意位置立即前往大图，键盘也能使用。 */
+#show .scene > .rare-scene:not([hidden]){pointer-events:auto}
+#show .rare-skip{position:absolute;inset:0;z-index:12;display:flex;align-items:flex-end;justify-content:center;padding:0 20px max(24px,env(safe-area-inset-bottom));background:transparent;border:0;border-radius:0;color:#fff2de;cursor:pointer;touch-action:manipulation}
+#show .rare-skip span{display:inline-flex;align-items:center;min-height:34px;padding:6px 15px;background:#18162983;backdrop-filter:blur(8px);border:1px solid #fff2db54;border-radius:32px;font-size:.83rem;letter-spacing:.1em;box-shadow:0 8px 25px #1410205c}
+#show .rare-skip:hover span{background:#332849c9;border-color:#fff2d9bb}
+#show .rare-skip:focus-visible{outline:2px solid #ffe5b7;outline-offset:-6px}
+#show .seal-footer .one-click-open{position:relative;isolation:isolate;overflow:hidden;min-width:150px;background:linear-gradient(115deg,#e8caae,#f7dfac,#c2bee9);color:#271b31;border-color:#ffe1a7}
+#show .one-click-open::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 27%,#ffffff88 47%,transparent 65%);background-size:240% 100%;animation:quick-open-cta 3.8s linear infinite;pointer-events:none;z-index:-1}
+@keyframes quick-open-cta{0%,20%{background-position:150% 0}76%,100%{background-position:-130% 0}}
+#show .scene.auto-opening.sealed .pack-plinth::before{animation:auto-charge .6s cubic-bezier(.16,.7,.3,1) both}
+@keyframes auto-charge{0%{scale:.83;opacity:.4}38%{scale:1.25;opacity:1;box-shadow:0 0 50px var(--omen-light),0 0 0 20px #e2c8ff4f}100%{scale:1.65;opacity:.2}}
+#show .scene.auto-opening.board .salon-runway::before,#show .scene.auto-opening.board .salon-runway::after{animation-duration:1.8s;background:linear-gradient(90deg,transparent,var(--omen-light),#fff,transparent)}
+#show .scene.auto-opening.board #hint{color:#f8dbb9}
+#show .scene.auto-opening.board .draw-pip.pip-current{animation:quick-pulse .65s ease-in-out infinite}
+@keyframes quick-pulse{0%,100%{opacity:.55;scale:.92}50%{opacity:1;scale:1.15;box-shadow:0 0 12px var(--omen-light)}}
+@media(prefers-reduced-motion:reduce){#show .one-click-open::before,#show .scene.auto-opening .pack-plinth::before,#show .scene.auto-opening .draw-pip{animation:none!important}}

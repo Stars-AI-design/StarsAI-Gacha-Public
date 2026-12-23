@@ -1,0 +1,126 @@
+/* V9: Moonlight atelier. The interactive field is atmospheric, not a layer
+   above the card art. Set motion off at the OS level for a static composition. */
+.lens-field{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.gate-field{z-index:-1;opacity:.58;mask-image:linear-gradient(90deg,#000 0%,#0009 17%,transparent 80%)}
+.gate-play{position:relative;overflow:hidden;box-shadow:0 8px 38px #f3be7a36,inset 0 1px #fff6d586;transition:transform .3s cubic-bezier(.2,.8,.25,1),box-shadow .3s}
+.gate-play:hover{transform:translateY(-3px);box-shadow:0 10px 44px #f3be7a66}
+.gate-play:active{transform:scale(.97)}
+#show{--ivory:#f8eddf;--gold:#f5d4a2;--sub:#b6acc7;color:#f8eddf;background:#100f22;color-scheme:dark}
+#show .stage{background:#100f22}
+#show::backdrop{background:#080817}
+.salon-decor{background:
+ radial-gradient(ellipse at 50% 12%,#68629759,transparent 44%),
+ radial-gradient(ellipse at 6% 42%,#74466947,transparent 48%),
+ radial-gradient(ellipse at 93% 50%,#537b8b3f,transparent 45%),
+ linear-gradient(180deg,#131325 0%,#211b36 43%,#111224 77%,#0c1020)}
+.salon-decor::after{background:radial-gradient(ellipse at 50% 52%,transparent 35%,#0b0a1e60 100%)}
+.stage-field{z-index:-1;opacity:.94;mask-image:linear-gradient(180deg,transparent,#000 15%,#000 82%,transparent)}
+.atelier-orbit{position:absolute;z-index:-1;left:50%;top:52%;width:min(74vw,900px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;opacity:.58;
+ background:radial-gradient(circle,transparent 40%,#d2b1d411 54%,transparent 58%),conic-gradient(from 44deg,transparent,#b398c82e 40deg,transparent 110deg,#d8b18a29 160deg,transparent 230deg,#72b5b72b 290deg,transparent);
+ mask-image:radial-gradient(circle,transparent 28%,#000 50%,transparent 70%);
+ animation:orbit-soft 38s linear infinite}
+@keyframes orbit-soft{to{rotate:1turn}}
+#show .stage-header{min-height:66px;background:linear-gradient(180deg,#101021f0,#111022a6);border-color:#d9bfd233}
+.stage-identity{letter-spacing:.045em;color:#f7ead9}.stage-identity small{color:#c0b0c6}
+.stage-emblem{color:#ffe4ae;border-color:#dbbc926e;background:#e1b89014}
+#show .stage-controls .ghost{border-color:#c4b8dc4a;background:#2e29424d;color:#eae0e8;border-radius:30px}
+#show .stage-controls .ghost:hover{background:#6c607a45;border-color:#e9c7a5}
+#show .scene.board{grid-template-rows:minmax(105px,1fr) minmax(0,2.05fr) minmax(102px,.92fr)}
+.salon-heading{align-self:center;max-width:95%;animation:heading-arrive .55s cubic-bezier(.2,.7,.25,1) both}
+@keyframes heading-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.salon-eyebrow{font-size:.73rem;font-weight:600;color:#c5b5d0;letter-spacing:.29em;margin-bottom:12px}
+.salon-eyebrow::before,.salon-eyebrow::after{display:none}
+#show .salon-heading h2{font-size:clamp(2.2rem,4.6vw,4.1rem);font-weight:700;letter-spacing:.04em;padding-left:.04em;color:#ffeedd;text-shadow:0 4px 42px #a57ba349}
+#show .rail{width:min(calc(100% - 54px),1510px);padding:28px 18px 32px}
+.salon-runway{inset:0;border:1px solid #d3b1cb30;border-radius:26px;
+ background:linear-gradient(180deg,#eed1ed08,#0d0c2380),radial-gradient(ellipse at 50% 45%,#aa91c421,transparent 75%);
+ box-shadow:0 24px 56px #06081947,inset 0 1px #fff5ef16}
+.salon-runway::before,.salon-runway::after{border:0;width:65px;height:1px;inset:auto auto 0 30px;background:linear-gradient(90deg,transparent,#f4cb95bb,transparent)}
+.salon-runway::after{inset:0 30px auto auto}
+#show .rail .table{width:100%;max-width:none;gap:clamp(8px,1.15vw,18px)}
+#show .tile:not(.on-deck):not(.revealed){opacity:.93}
+#show .tile .face{border-radius:inherit}
+#show .tile .back{border:1px solid #dfc0de6b;background-color:#211d36;box-shadow:0 12px 20px #05030f9c}
+#show .tile.on-deck .back{outline:1px solid #ffe6b5;outline-offset:2px;box-shadow:0 0 20px #e5ba8f38,0 12px 20px #05030fa0}
+#show .tile.on-deck{filter:brightness(1.075)}
+#show .tile .back::after{background:linear-gradient(var(--sweep,112deg),transparent 24%,#fff3db0f 38%,#ffeddc88 48%,#ffecc911 57%,transparent 70%),radial-gradient(ellipse at var(--gx,50%) var(--gy,50%),#f9e7d052,transparent 54%);background-size:235% 220%,100% 100%;background-position:var(--fx,50%) var(--fy,50%),center;opacity:var(--shine,0)}
+#show .front::before{background:linear-gradient(0deg,#151320f5,transparent 32%);box-shadow:inset 0 0 0 2px #fbebd14a}
+#show .tile .card-index{background:#151322b8;border-radius:20px;color:#ffeede;padding:3px 6px}
+#show .tile.foil .front{border:1px solid #ffe3b9;box-shadow:0 0 20px #c0a7fb65,0 0 32px #edc19c35}
+#show .tile.foil .diffraction,#info .diffraction{mix-blend-mode:screen;opacity:calc(var(--d-opacity,.24)*.66);mask-image:radial-gradient(ellipse at var(--gx,64%) var(--gy,38%),#000,transparent 62%)}
+#show .tile.foil .specular,#info .specular{opacity:calc(var(--s-opacity,.22)*.7)}
+#show .tile.foil .foil-grain,#info .foil-grain{opacity:calc(var(--g-opacity,.26)*.74)}
+#show .table-foot{width:min(calc(100% - 70px),1480px);padding:16px 20px;border:1px solid #d2b8dd29;border-radius:20px;
+ background:linear-gradient(110deg,#2e263b99,#211e35c9 48%,#272337ac);box-shadow:0 18px 40px #05061033;backdrop-filter:blur(12px)}
+.draw-label{color:#d5c6da;font-size:.84rem}
+#counter{color:#ffe6c6;font:600 1.8rem/1 Georgia,serif}
+.draw-pip{height:5px;background:#756b8b75;border-radius:30px}
+.draw-pip.pip-open{background:#c4c2e5}
+.draw-pip.pip-current{background:#fae0b5}
+.draw-pip.pip-foil{background:#ffe0a8;box-shadow:0 0 14px #ffce8eaa}
+#show .draw-guide #hint{color:#e0d8e3;font-size:.91rem}
+#show .draw-guide .gesture-track{background:#c0b4dc38;height:3px;border-radius:99px}
+#show .gesture-track span{background:linear-gradient(90deg,#bd9ae8,#ffddb0);box-shadow:0 0 13px #ffe6b58c;border-radius:99px}
+#show #tableActions .primary{min-height:48px;background:linear-gradient(112deg,#fef0d7,#e9c598);border:1px solid #fff3e3;border-radius:30px;font-weight:750;box-shadow:0 6px 25px #f8d6a52e;transition:transform .2s,box-shadow .2s}
+#show #tableActions .primary:hover{transform:translateY(-2px);box-shadow:0 6px 28px #f8d6a56e}
+#show #tableActions .primary:active{transform:scale(.97)}
+#show #tableActions .ghost,#show .review button,#show .seal-footer .ghost{border-radius:30px;background:#2521389c;border-color:#c4b8dc54}
+#show .pack-plinth::before{width:min(76vw,410px);background:radial-gradient(circle,#d3aacc33,transparent 67%);border-color:#d3b9d656;box-shadow:0 0 0 14px #d6b8d90b,0 0 0 36px #d6b8d90a}
+#show .pack-tear{width:clamp(174px,20vw,248px);aspect-ratio:.70;filter:drop-shadow(0 28px 26px #08051699);transition:transform .3s}
+#show .pack-tear:hover{transform:translateY(-4px) rotate(-1.5deg)}
+#show .pack-tear.pulling{transform:rotate(calc(var(--pull)*-3deg))}
+#show .pack-skin{background:linear-gradient(90deg,#1d1834 0%,#dfb6af70 7%,transparent 15%,transparent 86%,#dfb6af70 94%,#17142d 100%),linear-gradient(0deg,#151126 1%,transparent 48%),url(assets/night-gate-phone.webp) center 35%/cover;border:1px solid #f6dab9;border-radius:5px}
+#show .pack-skin img{top:23%;left:35%;width:30%;height:37%;opacity:.96;filter:drop-shadow(0 5px 9px #08041699);display:none}
+#show .pack-cap{border-radius:5px 5px 0 0;background:repeating-linear-gradient(90deg,#f5d3ad18 0 2px,#26213911 2px 5px),linear-gradient(90deg,#51425c,#b48f9b,#5f4964);border-color:#ebcba7;color:#fff5e5}
+#show .pack-label{left:0;right:0;bottom:7%;display:grid;gap:4px;text-align:center;text-shadow:0 2px 8px #070314;letter-spacing:.17em;color:#ffe9cb}
+.pack-label b{font:750 clamp(1.3rem,2.2vw,1.8rem)/1.1 var(--serif)}
+.pack-label small{font-size:.58rem;letter-spacing:.18em;color:#efc9bc}
+#show .scene > .rare-scene{background:radial-gradient(ellipse at 50% 47%,#6d477a,#231b41 45%,#090c1e 83%);overflow:hidden}
+#show .rare-halo{background:radial-gradient(ellipse at 50% 50%,#e7bfda63,transparent 42%);opacity:.8}
+.rare-prism{position:absolute;inset:-35%;z-index:1;pointer-events:none;background:repeating-conic-gradient(from 22deg at 50% 50%,transparent 0deg,#e5c6ff22 1.8deg,#ffe4b52a 3deg,transparent 8deg,transparent 22deg);mask-image:radial-gradient(circle,#000 12%,#0009 38%,transparent 61%);animation:prism-out 2.5s cubic-bezier(.15,.6,.3,1) both;opacity:.65}
+@keyframes prism-out{0%{transform:scale(.13) rotate(-35deg);opacity:.1}40%{opacity:.8}100%{transform:scale(1.3) rotate(24deg);opacity:.14}}
+#show .rare-wide{width:min(82%,780px,112dvh);animation:art-unveil .7s cubic-bezier(.17,.75,.26,1) both}
+#show .rare-window{aspect-ratio:1.50;border:1px solid #ffdcbb;border-radius:9px;box-shadow:0 0 0 5px #efd3cf25,0 0 80px #e3aafd73,0 24px 70px #080418d9}
+#show .rare-wide::after{inset:5px;border-radius:5px;border-color:#fff1d45c}
+#show .rare-window img{object-position:center;object-fit:cover;animation:art-travel 1.5s ease-out both}
+#show .rare-window .rare-caption{background:linear-gradient(transparent,#171125e8 89%);padding:50px 12px 16px}
+@keyframes art-unveil{0%{opacity:0;transform:scale(.86);clip-path:inset(44% 3% round 8px)}50%{opacity:1}100%{opacity:1;transform:none;clip-path:inset(0 round 8px)}}
+@media(max-width:650px){
+ .gate-field{opacity:.5;mask-image:linear-gradient(0deg,#0005,transparent 85%)}
+ .atelier-orbit{width:145vw;top:45%}
+ #show .stage-header{min-height:56px}
+ #show .scene.board{grid-template-rows:minmax(76px,.8fr) minmax(0,3fr) auto}
+ #show .salon-heading h2{font-size:clamp(1.8rem,8.4vw,2.65rem)}
+ .salon-eyebrow{font-size:.66rem;margin-bottom:6px}
+ #show .rail{width:100%;padding:14px 0}
+ .salon-runway{inset:0 9px;border-radius:20px}
+ #show .rail .table{width:min(70vw,280px,39dvh)}
+ #show .table-foot{width:calc(100% - 18px);padding:10px 10px max(12px,env(safe-area-inset-bottom));gap:7px;border-radius:18px;margin-bottom:8px}
+ #counter{font-size:1.35rem}
+ #show #tableActions .primary{min-height:45px}
+ #show .pack-tear{width:min(51vw,212px,33dvh)}
+ #show .rare-wide{width:min(91%,420px)}
+ #show .rare-window{aspect-ratio:1.48}
+ #show .rare-window .rare-caption{padding:25px 8px 10px}
+ #show .rare-window .rare-caption strong{font-size:1.5rem}
+}
+@media(max-height:650px) and (max-width:650px){
+ #show .scene.board{grid-template-rows:minmax(67px,.7fr) minmax(0,3fr) auto}
+ #show .rail{padding:8px 0}
+ #show .rail .table{width:min(61vw,34dvh)}
+ #show .pack-complete .rail .table{width:min(61vw,30dvh)}
+ #show .table-foot{padding:8px 8px 9px;margin-bottom:4px}
+}
+@media(max-height:675px) and (min-width:651px){
+ #show .scene.board{grid-template-rows:minmax(84px,.8fr) auto minmax(85px,.8fr)}
+ #show .rail{max-width:min(100%,1190px);padding-block:14px}
+ #show .rare-wide{width:min(73%,660px,117dvh)}
+ #show .pack-tear{width:min(184px,35dvh)}
+}
+@media(prefers-reduced-motion:reduce){
+ .atelier-orbit,.rare-prism{animation:none!important}
+ .salon-heading,#show .rare-wide{animation:none!important}
+ #show #tableActions .primary,.gate-play,#show .pack-tear{transform:none!important;transition:none!important}
+}
+/* Do not let focusing a transformed card scroll an internal stage. */
+#show .stage{overflow:clip}

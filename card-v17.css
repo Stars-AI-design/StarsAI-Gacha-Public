@@ -1,0 +1,38 @@
+/* The motion direction is physical: each committed drag completes another
+   half turn in its real direction, on either face. Avoid interpolating through
+   a full 360deg when crossing the 0/180deg boundary. */
+#info .card-view-stage .card-book{transform:rotateY(var(--card-angle,0deg))}
+#info .card-view-stage.flip-dragging .card-book{transform:rotateY(var(--drag-angle,var(--card-angle,0deg)));transition:none}
+#info .card-view-controls #foilHint::before{content:"↔ "}
+#info .card-view-controls #foilHint{line-height:1.45;text-wrap:balance;max-width:100%}
+#info .card-view-bg,#info .card-view-stage{cursor:default}
+#info.card-view #infoBody{cursor:default}
+@media(max-width:650px){#info .card-view-controls #foilHint{font-size:.81rem}}
+@media(prefers-reduced-motion:reduce){
+ #info .card-view-stage.flip-dragging:not(.turned) .card-book,#info .card-view-stage.flip-dragging.turned .card-book{transform:rotateY(var(--card-angle,0deg))}
+}
+/* Collection-wide draw counters and actual odds, not just unique ownership. */
+.draw-stat-strip{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:14px;padding:15px 17px;margin:0 0 12px;background:linear-gradient(117deg,#30253f,#211c31 60%,#252137);border:1px solid #dac6ea42;border-radius:10px}
+.draw-stat{min-width:0;line-height:1.4;white-space:nowrap}
+.draw-stat small{display:block;color:#cfc0df;font-size:.8rem;margin-bottom:3px}
+.draw-stat strong{font:750 clamp(1.45rem,3vw,2rem)/1.1 var(--sans);font-variant-numeric:tabular-nums;color:#ffdfac;letter-spacing:-.03em}
+.draw-stat span{font-size:.78rem;color:#cfc0df}
+#oddsButton{min-height:40px;padding:8px 14px;background:#f6e0ff0a;white-space:nowrap}
+#info .odds-panel h2{font-size:clamp(1.35rem,5vw,1.9rem)}
+.odds-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+.odds-kpi{background:color-mix(in srgb,var(--rank-color) 9%,#20192e);border:1px solid color-mix(in srgb,var(--rank-color) 47%,transparent);border-radius:8px;padding:11px}
+.odds-kpi small{display:block;font-size:.75rem;line-height:1.35;color:#dfd2e4}
+.odds-kpi strong{font:800 clamp(1.45rem,4vw,2.1rem)/1.25 var(--sans);display:block;margin-top:5px;color:var(--rank-color);font-variant-numeric:tabular-nums}
+.odds-table-wrap{border:1px solid #dbc3e647;border-radius:8px;padding:6px 8px;}
+.odds-table{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums;text-align:right}
+.odds-table caption{text-align:left;font-weight:700;color:#e4d3ec;padding:6px 4px}
+.odds-table th,.odds-table td{padding:9px 4px;border-bottom:1px solid #c8b3da23;vertical-align:middle}
+.odds-table th:first-child{text-align:left}
+.odds-table thead th{color:#c9bcd6;font-size:.72rem;font-weight:600;line-height:1.25}
+.odds-table tr:last-child td,.odds-table tbody tr:last-child th{border-bottom:0}
+.odds-table small{display:block;margin-top:3px;color:#bcafc8;font-size:.69rem;font-weight:500}
+.odds-table .rank-emblem{font-size:.75rem;padding:3px 7px}
+.odds-record{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;color:#d5c5dc;font-size:.81rem}
+.odds-record strong{color:#ffdfad;font-size:1.1rem;margin-left:4px}
+#info p.odds-note{font-size:.78rem;line-height:1.6;color:#c2b4cd;margin-top:12px}
+@media(max-width:650px){.draw-stat-strip{grid-template-columns:1fr 1fr;gap:8px;padding:11px}.draw-stat small{font-size:.72rem}.draw-stat strong{font-size:1.45rem}#oddsButton{grid-column:1/-1;min-height:34px;padding:5px 8px}.odds-table{font-size:.76rem}.odds-table th,.odds-table td{padding:8px 3px}.odds-table thead th{font-size:.66rem}.odds-table .rank-emblem{padding:3px 5px}}
