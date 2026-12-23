@@ -146,7 +146,7 @@ function openInfo(c,forceFoil=false,origin=null){
  info.classList.toggle('card-view',Boolean(c));setGlitchEdge(info,Boolean(c?.obfuscated));
  if(c){
   const holo=!c.obfuscated&&(forceFoil||foils.has(c.id)||rareCard(c)),tier=category(c);
-  el.innerHTML='<div class="card-view-bg" aria-hidden="true">'+art(c)+'</div><header class="card-view-head"><span class="rank-emblem rank-'+tier+'">'+rarity(c)+'</span><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><button type="button" id="closeCard" class="ghost" aria-label="返回上一层">×</button></header><div class="card-view-stage rank-'+tier+'" style="'+ratioAttr(c)+'"><div class="card-view-entry"><div class="inspect-surface '+(holo?'is-holo':'')+'" tabindex="0" role="group" aria-label="卡牌大图：'+escapeHTML(c.name)+'" aria-describedby="foilHint"><div class="card-book"><div class="card-book-face card-picture"><div class="inspect-card">'+art(c,'插画：'+c.name)+glitch(c)+(holo?finish:'')+'<span class="inspect-border" aria-hidden="true"></span><span class="rank-idle" aria-hidden="true"></span></div></div><div class="card-book-face card-data" aria-hidden="true" inert><div class="card-data-bg" aria-hidden="true">'+art(c)+'</div><div class="card-data-scroll"><div class="data-header"><span>CREATOR NOTES</span><h3>创作档案</h3><p>'+escapeHTML(c.name)+' · '+rarity(c)+(c.obfuscated?' · 混淆版':'')+'</p></div><a class="primary save-card-image" href="'+escapeHTML(c.src)+'" download="'+escapeHTML(saveName(c))+'">保存图片</a>'+(c.obfuscated?'<p class="save-note">保存的是混淆版本，可在主页解混淆。</p>':'')+generationPanel(c)+'</div></div></div></div></div></div><footer class="card-view-controls"><p id="foilHint" class="foil-hint">'+'轻点卡面或左右滑动翻面 · 点击空白返回'+'</p><div class="detail-actions"><button type="button" id="fav" class="ghost" aria-pressed="'+(favorite===c.id)+'">'+(favorite===c.id?'★ 已设为最喜欢':'☆ 设为最喜欢')+'</button></div></footer>';
+  el.innerHTML='<div class="card-view-bg" aria-hidden="true">'+art(c)+'</div><header class="card-view-head"><span class="rank-emblem rank-'+tier+'">'+rarity(c)+'</span><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><button type="button" id="closeCard" class="ghost" aria-label="返回上一层">×</button></header><div class="card-view-stage rank-'+tier+'" style="'+ratioAttr(c)+'"><div class="card-view-entry"><div class="inspect-surface '+(holo?'is-holo':'')+'" tabindex="0" role="group" aria-label="卡牌大图：'+escapeHTML(c.name)+'" aria-describedby="foilHint"><div class="card-book"><div class="card-book-face card-picture"><div class="inspect-card">'+art(c,'插画：'+c.name)+glitch(c)+(holo?finish:'')+'<span class="inspect-border" aria-hidden="true"></span><span class="rank-idle" aria-hidden="true"></span></div></div><div class="card-book-face card-data" aria-hidden="true" inert><div class="card-data-bg" aria-hidden="true">'+art(c)+'</div><div class="card-data-scroll"><div class="data-header"><span>CREATOR NOTES</span><h3>创作档案</h3><p>'+escapeHTML(c.name)+' · '+rarity(c)+(c.obfuscated?' · 混淆版':'')+'</p></div><a class="primary save-card-image" href="'+escapeHTML(c.src)+'" download="'+escapeHTML(saveName(c))+'">保存图片</a>'+(c.obfuscated?'<p class="save-note">保存的是混淆版本，可通过下方按钮进入解混淆。</p>':'')+(c.obfuscated?'<button type="button" id="cardUnmix" class="ghost card-unmix-link">去解混淆</button>':'')+generationPanel(c)+'</div></div></div></div></div></div><footer class="card-view-controls"><p id="foilHint" class="foil-hint">'+'轻点卡面或左右滑动翻面 · 点击空白返回'+'</p><div class="detail-actions"><button type="button" id="fav" class="ghost" aria-pressed="'+(favorite===c.id)+'">'+(favorite===c.id?'★ 已设为最喜欢':'☆ 设为最喜欢')+'</button></div></footer>';
   const surface=el.querySelector('.inspect-surface'),stage=el.querySelector('.card-view-stage'),face=el.querySelector('.card-picture'),back=el.querySelector('.card-data'),entry=el.querySelector('.card-view-entry');
   const cardImage=surface.querySelector('.inspect-card img'),picture=surface.querySelector('.inspect-card');
   if(cardImage){
@@ -201,6 +201,7 @@ function openInfo(c,forceFoil=false,origin=null){
   }
   const flip=(dir=1)=>{if(!motion&&!gesture)animateTo(angle+dir*180,true)};
   $('closeCard').onclick=returnViewer;
+  const unmixLink=$('cardUnmix');if(unmixLink)unmixLink.onclick=()=>{$('unmixButton').click()};
   const threshold=()=>Math.min(42,Math.max(22,surface.clientWidth*.12));
   function finishDrag(e,cancelled=false){
    if(gesture?.id!==e.pointerId)return;
@@ -406,13 +407,28 @@ function syncView(){
  if(phase!=='table')return;
  const n=deck.findIndex((_,i)=>!opened.has(i));
  scene.querySelectorAll('.tile').forEach((b,i)=>{
-  b.parentElement.classList.toggle('in-view',i===viewIndex);
+  const slot=b.parentElement,d=(i-(deck.length-1)/2)/Math.max(1,(deck.length-1)/2);
+  // Fixed desktop arc: preserve hit geometry across a held mouse sweep.
+  const a=d*1.25,depth=1-Math.cos(a);
+  let offset=i-viewIndex;if(deck.length>2){if(offset===deck.length-1)offset=-1;else if(offset===1-deck.length)offset=1;}
+  slot.style.setProperty('--arc-x',(50+47*Math.sin(a)/Math.sin(1.25))+'%');
+  slot.style.setProperty('--arc-y',(50-10*depth)+'%');
+  slot.style.setProperty('--arc-scale',String(1-.39*depth));
+  slot.style.setProperty('--arc-turn',(d*37)+'deg');
+  slot.style.setProperty('--arc-blur',(Math.pow(Math.abs(d),1.7)*2.6)+'px');
+  slot.style.setProperty('--arc-light',String(1-.24*Math.abs(d)));
+  slot.style.setProperty('--arc-z',String(20-Math.round(Math.abs(d)*10)));
+  slot.style.setProperty('--mobile-x',(50+offset*46)+'%');
+  slot.style.setProperty('--mobile-turn',(offset*-24)+'deg');
+  slot.classList.toggle('arc-near',Math.abs(offset)===1);
+  slot.classList.toggle('in-view',i===viewIndex);
   b.classList.toggle('on-deck',i===n);
   const pip=scene.querySelector('[data-pip="'+i+'"]');
   pip?.classList.toggle('pip-open',opened.has(i));
   pip?.classList.toggle('pip-foil',rareCard(deck[i])&&opened.has(i));
   pip?.classList.toggle('pip-current',opened.size===deck.length?pocket.matches&&i===viewIndex:i===n);
   b.tabIndex=pocket.matches&&i!==viewIndex?-1:0;
+  if(pocket.matches&&i!==viewIndex)slot.setAttribute('aria-hidden','true');else slot.removeAttribute('aria-hidden');
  });
  const prev=scene.querySelector('[data-action="prev"]'),next=scene.querySelector('[data-action="next"]');
  if($('reviewIndex'))$('reviewIndex').textContent=String(viewIndex+1).padStart(2,'0')+' / '+String(deck.length).padStart(2,'0');

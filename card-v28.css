@@ -1,0 +1,46 @@
+/* V28: cylindrical, depth-of-field reveal stage. Desktop geometry is fixed
+   so drag sweeps retain their exact left-to-right hit targets. */
+#show .scene.board{grid-template-rows:minmax(60px,.56fr) minmax(0,4.2fr) minmax(80px,.74fr);overflow:hidden}
+#show .scene.board .salon-heading{align-self:center;padding:0}
+#show .scene.board .salon-heading h2{font-size:clamp(1.7rem,3.15vw,3rem);line-height:1.05}
+#show .scene.board .salon-eyebrow{margin-bottom:5px}
+#show .scene.board .rail{width:100%;max-width:none;height:100%;min-height:0;padding:0;overflow:hidden;align-content:stretch;isolation:isolate}
+#show .scene.board .salon-runway{inset:2% -10% 1%;border:0;border-radius:50%;background:radial-gradient(ellipse at 50% 51%,#9f87c526 0%,#26203f30 46%,transparent 73%);box-shadow:none;pointer-events:none}
+#show .scene.board .salon-runway::before,#show .scene.board .salon-runway::after{top:76%;height:1px;width:62%;left:19%;right:auto;opacity:.5;background:linear-gradient(90deg,transparent,#bb92d3b0,#ffe1b6a0,#bb92d3b0,transparent);animation:arc-light 5.8s ease-in-out infinite;transform-origin:center}
+#show .scene.board .salon-runway::after{top:82%;width:88%;left:6%;opacity:.24;animation-delay:-2.9s}
+@keyframes arc-light{0%,100%{scale:.82 1;opacity:.23}50%{scale:1 1;opacity:.65}}
+#show .scene.board .rail::after{content:"";position:absolute;inset:0;z-index:40;pointer-events:none;background:linear-gradient(90deg,#100f224d,transparent 13%,transparent 87%,#100f224d)}
+#show .scene.board .rail .table{position:relative;display:block;width:100%;height:100%;margin:0;min-width:0;max-width:none;perspective:1250px}
+#show .scene.board .rail .slot{position:absolute;left:var(--arc-x,50%);top:var(--arc-y,50%);translate:-50% -50%;width:clamp(100px,21.5vw,440px);max-width:none;z-index:var(--arc-z,10);transform:rotateY(var(--arc-turn,0deg)) scale(var(--arc-scale,1));filter:blur(var(--arc-blur,0px)) brightness(var(--arc-light,1));transition:filter .25s;animation:arc-deal .58s calc(var(--i)*43ms) cubic-bezier(.16,.71,.26,1) both}
+#show .scene.board .rail .slot:hover,#show .scene.board .rail .slot:focus-within{filter:none;z-index:30}
+#show .scene.board .rail.mouse-swiping .slot:hover{z-index:var(--arc-z,10)}
+#show .scene.board .rail .tile{width:min(100%,calc(57dvh * var(--display-r)));max-width:none;margin:0 auto;aspect-ratio:var(--display-r)}
+#show .scene.board .rail .tile .face-copy strong{font-size:clamp(.7rem,1.35vw,1.35rem)}
+#show .scene.board .table-foot{margin-bottom:clamp(5px,1.2vh,15px);align-self:center}
+@keyframes arc-deal{from{opacity:0;transform:translateY(-24px) rotateY(var(--arc-turn,0deg)) scale(calc(var(--arc-scale,1)*.74))}to{opacity:1;transform:rotateY(var(--arc-turn,0deg)) scale(var(--arc-scale,1))}}
+#info .card-data-scroll .card-unmix-link{display:flex;justify-content:center;width:100%;min-height:40px;margin:5px 0 13px;padding:7px 10px;border-color:#d5a5ef99;color:#ffe9ff;background:linear-gradient(115deg,#6e367059,#422d626e);font-size:.85rem;touch-action:manipulation;text-shadow:none}
+#info .card-data-scroll .card-unmix-link:hover{background:#714c85;border-color:#ffe0ff}
+@media(min-width:651px) and (max-height:600px){
+ #show .scene.board{grid-template-rows:minmax(48px,.52fr) minmax(0,4.2fr) minmax(70px,.8fr)}
+ #show .scene.board .rail .tile{width:min(100%,calc(52dvh * var(--display-r)))}
+}
+@media(max-width:650px){
+ #show .scene.board{grid-template-rows:minmax(50px,.6fr) minmax(0,4.5fr) auto}
+ #show .scene.board .salon-heading h2{font-size:clamp(1.6rem,6.7vw,2.22rem)}
+ #show .scene.board .rail{width:100%;overflow:hidden}
+ #show .scene.board .rail .table,#show .scene.board.pack-complete .rail .table{width:100%;height:100%;margin:0;perspective:none}
+ #show .scene.board .rail .slot{display:block;visibility:hidden;pointer-events:none;left:var(--mobile-x,50%);top:50%;width:74%;translate:-50% -50%;z-index:2;filter:none;transform:scale(.74) skewY(0deg);animation:none!important;transition:left .28s cubic-bezier(.2,.75,.2,1),transform .28s cubic-bezier(.2,.75,.2,1),opacity .2s;opacity:0}
+ #show .scene.board .rail .slot.arc-near{visibility:visible;opacity:.62;filter:blur(1.2px) brightness(.78);transform:scale(.75) skewY(calc(var(--mobile-turn)*.16));z-index:3}
+ #show .scene.board .rail .slot.in-view{visibility:visible;opacity:1;pointer-events:auto;z-index:5;filter:none;transform:none}
+ #show .scene.board .rail .slot .tile{width:min(100%,calc(51dvh * var(--display-r)));margin:auto}
+ #show .scene.board .rail .slot.arc-near .tile{pointer-events:none}
+ #show .scene.board .rail .tile .face-copy strong{font-size:clamp(1rem,4.8vw,1.45rem)}
+ #show .scene.board .rail::after{background:linear-gradient(90deg,#100f224d,transparent 19%,transparent 81%,#100f224d)}
+ #show .scene.board .table-foot{margin-bottom:5px}
+}
+@media(max-width:650px) and (max-height:650px){
+ #show .scene.board .rail .slot .tile{width:min(100%,calc(46dvh * var(--display-r)))}
+}
+@media(prefers-reduced-motion:reduce){
+ #show .scene.board .rail .slot,#show .scene.board .salon-runway::before,#show .scene.board .salon-runway::after{animation:none!important;transition:none!important}
+}
