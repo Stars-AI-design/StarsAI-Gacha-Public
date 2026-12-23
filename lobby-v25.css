@@ -1,0 +1,108 @@
+/* V25 — the pack selector is navigation, not a bottom-of-page decoration. */
+.pool-selected,.pool-mobile-name{display:none}
+.pool-dock-title{font:700 .92rem/1.3 var(--sans);letter-spacing:.045em;color:#fff1e2;display:flex;align-items:center;gap:6px}
+.pool-dock-title b{display:grid;place-items:center;min-width:21px;height:21px;border-radius:6px;background:#e4cce02a;color:#fff1d8;font:700 .76rem/1 var(--sans)}
+.pool-dock-title small{font-size:.68rem;letter-spacing:.12em;color:#b9aec3;font-weight:500}
+/* The editorial main illustration is much larger than the previous small,
+   floating collage card. Both images are already-public promotional artwork. */
+.gate[data-pool] .pool-feature.showcase-hero{
+ left:45%;right:0;top:0;bottom:11%;display:grid;place-items:center;isolation:isolate;
+}
+.gate[data-pool] .pool-feature.showcase-hero .feature-card{
+ width:min(100%,calc(82dvh * var(--cover-r,.67)));height:min(82dvh,100%);max-height:none;
+ padding:0;border:0;box-shadow:none;background:none;border-radius:0;overflow:visible;
+ transform:none;aspect-ratio:var(--cover-r,.67);animation:none;
+ mask-image:linear-gradient(0deg,transparent 0%,#000 16%,#000 97%,#0008 100%);
+}
+.gate[data-pool] .pool-feature.showcase-hero.active .feature-card{
+ animation:showcase-breathe 12s cubic-bezier(.45,0,.55,1) infinite alternate;
+}
+.gate[data-pool] .pool-feature.showcase-hero .feature-card img{
+ width:100%;height:100%;border-radius:0;object-fit:contain;object-position:center center;
+ filter:drop-shadow(0 12px 30px #03071370);
+}
+.gate .pool-feature.showcase-hero .feature-card::after{display:none}
+.gate .pool-feature.showcase-hero.active::before{width:min(86%,720px);z-index:-1;opacity:.65}
+.showcase-flare{position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,color-mix(in srgb,var(--pool-accent) 13%,transparent) 49%,transparent 66%);mix-blend-mode:screen;background-size:240% 100%;animation:showcase-glint 9s linear infinite}
+@keyframes showcase-breathe{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-1%,-.8%,0) scale(1.045)}}
+@keyframes showcase-glint{0%,30%{background-position:130%}70%,100%{background-position:-130%}}
+.gate[data-pool=eagle-miku]::after{background:radial-gradient(ellipse at 76% 40%,#39dcd336,transparent 65%)}
+.gate[data-pool=eagle-serika]::after{background:radial-gradient(ellipse at 78% 48%,#df637e32,transparent 66%)}
+@media(max-width:650px){
+ /* Keep all three current collections above the hero and the draw CTA within
+    the initial screen. New collections automatically extend a scrollable rail. */
+ .gate{height:auto;min-height:100svh;grid-template-rows:auto minmax(0,1fr);align-items:stretch;padding:60px 0 0;box-sizing:border-box}
+ .gate .pool-dock{grid-row:1;align-self:start;width:calc(100% - 18px);max-width:none;margin:0 auto;padding:9px 7px 7px;border:1px solid #eed9ed4c;border-radius:12px;background:linear-gradient(155deg,#17172bec,#161120da);backdrop-filter:none;box-shadow:0 9px 24px #09061970}
+ .pool-dock-head{padding:0 4px 7px;gap:7px;align-items:center}
+ .pool-dock-title{font-size:.92rem;gap:5px;white-space:nowrap}
+ .pool-dock-title small{display:none}
+ .pool-controls{gap:5px}
+ .pool-controls button{width:27px;height:27px;font-size:1.05rem}
+ .pool-controls #poolAuto{font-size:.72rem}
+ #poolPage{font-size:.69rem;white-space:nowrap}
+ .gate .pool-tabs{display:flex;gap:6px;padding:1px 1px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+ .gate .pool-tabs::-webkit-scrollbar{display:none}
+ .gate .pool-choice{
+  display:block;flex:0 0 calc((100% - (var(--pool-visible,3) - 1)*6px)/var(--pool-visible,3));
+  min-width:0;height:73px;min-height:73px;padding:0;border:1px solid #d9cbe24d;border-radius:8px;
+  text-align:left;transform:none;filter:none;background:#13101f;scroll-snap-align:start;
+ }
+ .gate .pool-choice .pool-thumb{position:absolute;inset:0;height:100%;z-index:-2}
+ .gate .pool-choice img{object-position:50% 28%}
+ .gate .pool-choice::before{background:linear-gradient(0deg,#110e1bea 0%,#110e1bb0 27%,#17102512 75%)}
+ .gate .pool-choice-copy{inset:auto 5px 6px;min-width:0}
+ .gate .pool-choice-copy strong{display:none}
+ .gate .pool-choice-copy small{font:650 .54rem/1.1 var(--sans);letter-spacing:.01em;margin:0 0 3px}
+ .pool-mobile-name{display:block;font:740 clamp(.72rem,3.4vw,.9rem)/1.15 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff4e9}
+ .gate .pool-choice[aria-pressed=true]{transform:none;border-color:var(--choice-accent);box-shadow:inset 0 0 0 1px var(--choice-accent),0 0 10px color-mix(in srgb,var(--choice-accent) 35%,transparent)}
+ .gate .pool-choice[aria-pressed=true]::after{inset:auto 0 0;height:3px;background:var(--choice-accent)}
+ .pool-selected{display:none;position:absolute;top:4px;right:4px;z-index:3;border-radius:50%;width:17px;height:17px;background:var(--choice-accent);color:#1a1522;font-weight:800;font-size:.72rem;text-align:center;line-height:17px}
+ .gate .pool-choice[aria-pressed=true] .pool-selected{display:block}
+ .pool-time{height:2px;margin:3px 3px 0}
+ .gate .gate-copy,.gate:not([data-pool=night]) .gate-copy{
+  grid-row:2;align-self:end;padding:clamp(155px,31svh,320px) 0 max(16px,env(safe-area-inset-bottom));
+  width:calc(100% - 26px);max-width:none;margin:0 auto;text-align:center;
+ }
+ .gate .gate-edition{justify-content:center;font-size:.69rem;letter-spacing:.18em;text-shadow:0 2px 6px #000}
+ .gate h1{font-size:clamp(2.25rem,9.2vw,3.45rem);margin:8px 0 5px;line-height:1.06;text-shadow:0 3px 24px #05040c,0 2px 6px #05040c}
+ .gate-copy p{font-size:.83rem;line-height:1.35;margin:0 auto;letter-spacing:.015em}
+ .gate .pool-count{font-size:.71rem;margin-top:6px;min-height:23px}
+ .gate .gate-play{margin:10px auto 0;min-height:47px;padding:9px 17px;width:min(100%,300px);font-size:1rem}
+ .gate .gate-unmix{margin:6px 0 0;min-height:30px;padding:5px 13px;font-size:.74rem}
+ .gate .full-pool-hero{inset:120px 0 0;height:auto}
+ .gate .full-pool-hero img{height:100%;object-position:50% 18%;object-fit:cover}
+ .gate[data-pool] .pool-feature.showcase-hero{left:0;right:0;top:clamp(160px,24svh,205px);bottom:0;place-items:start center;perspective:none}
+ .gate[data-pool] .pool-feature.showcase-hero .feature-card{
+  width:100%;height:100%;aspect-ratio:auto;max-height:none;
+  mask-image:linear-gradient(0deg,transparent 0%,#0000 9%,#000b 30%,#000 54%,#000 98%,#0007 100%);
+ }
+ .gate[data-pool] .pool-feature.showcase-hero .feature-card img{object-fit:cover;object-position:center 19%;filter:none}
+ .gate[data-pool] .pool-feature.showcase-hero.active .feature-card{animation:showcase-breathe 14s ease-in-out infinite alternate}
+ .gate[data-pool=night]::before{background:linear-gradient(0deg,#130e1d 0%,#130e1df5 10%,#130e1dc7 24%,#130e1d1a 47%,transparent 72%,#160d2269 100%)}
+ .gate:not([data-pool=night])::before{background:linear-gradient(0deg,#101323 0%,#111222eb 13%,#121425ae 32%,#11132422 62%,#10112380 100%)}
+ .gate[data-pool] .pool-feature.showcase-hero::before,.gate[data-pool] .pool-feature.showcase-hero::after{display:none}
+ .showcase-flare{opacity:.55}
+}
+@media(max-width:650px) and (max-height:650px){
+ .gate{padding-top:57px}
+ .gate .pool-dock{padding:6px 6px 5px}
+ .gate .pool-choice{height:62px;min-height:62px}
+ .gate .gate-copy,.gate:not([data-pool=night]) .gate-copy{padding-top:clamp(108px,22svh,155px);padding-bottom:8px}
+ .gate[data-pool] .pool-feature.showcase-hero{top:152px}
+ .gate h1{font-size:clamp(2rem,8.3vw,2.8rem)}
+ .gate .gate-play{min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){
+ .gate[data-pool] .pool-feature.showcase-hero.active .feature-card,.showcase-flare{animation:none!important}
+}
+/* A fixed luminance fade preserves the face and separates copy from bright art. */
+@media(max-width:650px){
+ .gate[data-pool] .pool-feature.showcase-hero.active::after{
+  display:block;inset:0;width:100%;height:100%;z-index:2;translate:none;scale:1;
+  background:linear-gradient(0deg,#111221ed 0%,#111221ce 13%,#111221a3 26%,#11122122 44%,transparent 65%);
+  animation:none;pointer-events:none;
+ }
+ .gate .pool-choice-copy small{font-size:.59rem}
+ .gate .pool-dock-title b::after{content:" 个";font-size:.62rem;font-weight:500}
+ .gate .pool-dock-title b{display:inline-flex;padding:0 5px;gap:2px}
+}

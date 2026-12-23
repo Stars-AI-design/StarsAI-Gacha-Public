@@ -739,23 +739,35 @@ function refreshCoverLocks(){
  document.querySelectorAll('.cover-locked').forEach(el=>el.classList.remove('cover-locked'));
  show.style.setProperty('--pack-art','url("'+pool.cover+'")');
 }
+function poolShortName(p){return p.id==='eagle-miku'?'Miku 星海':p.id==='eagle-serika'?'黑猫 芹香':p.name}
 function renderPoolControls(){
- $('poolTabs').innerHTML=pools.map((p,i)=>'<button type="button" class="pool-choice" data-pool="'+p.id+'" aria-pressed="'+(p===pool)+'"><span class="pool-thumb"><img src="'+escapeHTML(p.thumb)+'" alt="" decoding="async" loading="lazy"></span><span class="pool-choice-copy"><small>'+String(i+1).padStart(2,'0')+' / '+p.cards.length+' CARDS</small><strong>'+escapeHTML(p.name)+'</strong></span></button>').join('');
+ $('poolTabs').innerHTML=pools.map((p,i)=>'<button type="button" class="pool-choice" data-pool="'+p.id+'" aria-label="'+escapeHTML(p.name)+'，'+p.cards.length+' 张卡" aria-pressed="'+(p===pool)+'" style="--choice-accent:'+escapeHTML(p.color)+'"><span class="pool-thumb"><img src="'+escapeHTML(p.thumb)+'" alt="" decoding="async"></span><span class="pool-choice-copy"><small>'+String(i+1).padStart(2,'0')+' / '+p.cards.length+' CARDS</small><strong>'+escapeHTML(p.name)+'</strong><span class="pool-mobile-name">'+escapeHTML(poolShortName(p))+'</span></span><span class="pool-selected" aria-hidden="true">✓</span></button>').join('');
+ $('poolTotal').textContent=pools.length;
+ $('poolTabs').style.setProperty('--pool-visible',String(Math.min(pools.length,3)));
  $('poolPage').textContent=String(pools.indexOf(pool)+1).padStart(2,'0')+' / '+String(pools.length).padStart(2,'0');refreshCoverLocks();
 }
 function mountVisual(p){
  if(document.querySelector('[data-layer="'+p.id+'"]'))return;
  const visuals=$('poolVisuals'),layer=document.createElement('div');layer.dataset.layer=p.id;layer.className='pool-layer '+(p.fullHero?'full-pool-hero':'pool-ambient');
+ const showcase=p.id==='eagle-miku'||p.id==='eagle-serika';
  const img=new Image();img.src=p.ambient||p.cover;img.alt='';img.decoding='async';
  if(p.fullHero){const picture=document.createElement('picture'),source=document.createElement('source');source.media='(max-width:650px)';source.srcset=p.cover;picture.append(source,img);layer.append(picture)}else layer.append(img);
  visuals.append(layer);
- if(!p.fullHero){const feat=document.createElement('div');feat.className='pool-feature';feat.dataset.feature=p.id;const frame=document.createElement('div');frame.className='feature-card';const coverInfo=coverCard(p);frame.style.setProperty('--cover-r',coverInfo?artRatio(coverInfo):.67);const cover=new Image();cover.src=p.cover;cover.alt='';cover.decoding='async';frame.append(cover);feat.append(frame);visuals.append(feat)}
+ if(!p.fullHero){
+  const feat=document.createElement('div');feat.className='pool-feature'+(showcase?' showcase-hero':'');feat.dataset.feature=p.id;
+  const frame=document.createElement('div');frame.className='feature-card';
+  const coverInfo=p.cards.find(c=>c.src===(showcase?p.ambient:p.cover))||coverCard(p);frame.style.setProperty('--cover-r',coverInfo?artRatio(coverInfo):.67);
+  const cover=new Image();cover.src=showcase?p.ambient:p.cover;cover.alt='';cover.decoding='async';frame.append(cover);feat.append(frame);
+  if(showcase){const flare=document.createElement('span');flare.className='showcase-flare';feat.append(flare)}
+  visuals.append(feat)
+ }
 }
 let cycleTime=performance.now(),autoPause=reduced.matches,importing=false,scrollLock=0;
 function resetCycle(){cycleTime=performance.now();$('poolTimer').style.width='0%'}
 function centerActive(){
  const rail=$('poolTabs'),b=rail.querySelector('[aria-pressed="true"]');if(!b)return;
- const x=b.offsetLeft-(rail.clientWidth-b.clientWidth)/2;
+ const left=b.offsetLeft,right=left+b.offsetWidth;
+ const x=rail.scrollWidth<=rail.clientWidth+3?0:left<rail.scrollLeft?left:right>rail.scrollLeft+rail.clientWidth?right-rail.clientWidth:rail.scrollLeft;
  rail.scrollTo({left:x,behavior:reduced.matches?'instant':'smooth'});
 }
 function movePool(dir,auto=false){const i=(pools.indexOf(pool)+dir+pools.length)%pools.length;selectPool(pools[i].id,auto)}
