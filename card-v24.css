@@ -1,0 +1,47 @@
+/* V24: stable gesture target and a single lightweight flip rendering path. */
+#info.card-view .inspect-surface,#info.card-view .inspect-surface.data-side{
+ touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+}
+#info.card-view .card-data-scroll{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#info.card-view .card-view-stage .card-book{
+ transform:rotateY(var(--visual-angle,0deg))!important;transition:none!important;
+}
+#info.card-view .card-view-stage.flip-settling .inspect-card,
+#info.card-view .card-view-stage.flip-dragging .inspect-card{transform:none!important;transition:none!important}
+#info.card-view .card-view-stage.flip-settling .card-book{will-change:transform}
+#info.card-view .card-view-stage.flip-settling .card-book-face,
+#info.card-view .card-view-stage.flip-dragging .card-book-face{pointer-events:none}
+@media(max-width:650px),(pointer:coarse){
+ /* The actual user-facing width follows cosine of turn angle; no 3D texture
+    swapping, backface compositing, or intermediate layout on mobile. */
+ #info.card-view .card-view-stage .card-book{
+  transform:scaleX(var(--flip-width,1))!important;
+  transform-style:flat!important;transition:none!important;
+ }
+ #info.card-view .card-view-stage .card-book-face{
+  transform:none!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important;
+ }
+ #info.card-view .card-view-stage:not(.show-back) .card-picture,
+ #info.card-view .card-view-stage.show-back .card-data{visibility:visible!important}
+ #info.card-view .card-view-stage:not(.show-back) .card-data,
+ #info.card-view .card-view-stage.show-back .card-picture{visibility:hidden!important;pointer-events:none!important}
+ #info.card-view .card-view-stage.flip-settling .rank-idle,
+ #info.card-view .card-view-stage.flip-dragging .rank-idle{animation-play-state:paused!important}
+ /* Table flip: animate the compositor's horizontal scale and switch the
+    flat image at the narrow edge. Never rasterize both faces in 3D. */
+ #show .rail .tile .tilt{transform:none!important;transition:none!important;transform-style:flat!important}
+ #show .rail .tile .flipper{transform:none;transform-style:flat!important;transition:none!important}
+ #show .rail .tile .face{transform:none!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
+ #show .rail .tile:not(.revealed) .front,#show .rail .tile.revealed .back{visibility:hidden}
+ #show .rail .tile.revealed .front,#show .rail .tile:not(.revealed) .back{visibility:visible}
+ #show .rail .tile.turn-now .flipper{animation:mobile-card-turn .42s linear both!important;will-change:transform}
+ #show .rail .tile.turn-now .back{animation:mobile-back-face .42s steps(1,end) both}
+ #show .rail .tile.turn-now .front{animation:mobile-front-face .42s steps(1,end) both}
+}
+@keyframes mobile-card-turn{0%{transform:scaleX(1);animation-timing-function:cubic-bezier(.45,0,.88,.52)}42%{transform:scaleX(.025);animation-timing-function:cubic-bezier(.12,.55,.25,1)}100%{transform:scaleX(1)}}
+@keyframes mobile-back-face{0%{visibility:visible}42%,100%{visibility:hidden}}
+@keyframes mobile-front-face{0%{visibility:hidden}42%,100%{visibility:visible}}
+@media(prefers-reduced-motion:reduce){
+ #show .rail .tile.turn-now .flipper,#show .rail .tile.turn-now .face{animation:none!important}
+}
