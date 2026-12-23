@@ -1,6 +1,6 @@
-/* Draw N/SR/SSR first, then independently replace each final N slot with a mixed card (1%). */
+/* Draw N/SR/SSR first, then independently replace each final N slot with a mixed card (configurable rate). */
 (function(root){
- const WEIGHTS={normal:86,rare:10,legendary:4},TIERS=['normal','rare','legendary','mixed'],MIXED_RATE=.01;
+ const WEIGHTS={normal:86,rare:10,legendary:4},TIERS=['normal','rare','legendary','mixed'],MIXED_RATE=.025;
  const category=c=>c.obfuscated?'mixed':WEIGHTS[c.tier]?c.tier:'normal';
  function random(){const a=new Uint32Array(1);if(globalThis.crypto?.getRandomValues){crypto.getRandomValues(a);return a[0]/4294967296}return Math.random()}
  function tierFor(width,height){const area=width*height;return area>=5000000?'legendary':area>=2200000?'rare':'normal'}
@@ -17,7 +17,7 @@
    for(let t=0;t<p.length;t++){x-=p[t];if(x<0){pick=t;break}}
    picked[pick]++;slots.push(pick);
   }
-  // SR floor before any mixed-card check, so the 1% applies only to final N slots.
+  // SR floor before any mixed-card check, so MIXED_RATE applies only to final N slots.
   if(slots.length&&!picked[1]&&!picked[2]&&base[1]>0)slots[slots.length-1]=1;
   return slots.map(t=>{
    if(t===0&&mixedChance(groups[0].length,groups[3].length)>0&&rng()<mixedChance(groups[0].length,groups[3].length))t=3;
