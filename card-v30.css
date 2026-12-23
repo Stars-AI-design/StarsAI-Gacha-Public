@@ -1,0 +1,42 @@
+/* V30: finite desktop track, visible terminal points and explicit card-position navigation.
+   Mobile review and the enlarged card viewer remain independent. */
+#show .reel-boundary,#show .reel-steps,#show .reel-status,#show .reel-end-zone{display:none}
+@media(min-width:651px){
+ #show .scene.board .rail .reel-boundary{
+  display:grid;position:absolute;top:50%;translate:0 -50%;z-index:0;gap:7px;
+  width:min(26vw,350px);align-content:center;justify-items:center;text-align:center;pointer-events:none;
+  color:#e8d6ee;opacity:0;transition:opacity .3s;
+ }
+ #show .reel-boundary.reel-first{left:4vw}#show .reel-boundary.reel-last{right:4vw}
+ #show .scene.board .rail.at-reel-start .reel-first,#show .scene.board .rail.at-reel-end .reel-last{opacity:1}
+ #show .fresh-pack .reel-boundary{opacity:0!important}
+ #show .reel-boundary small{font:600 .77rem/1.2 monospace;letter-spacing:.18em;color:#d5c3b4}
+ #show .reel-boundary b{font:650 clamp(1.2rem,2.1vw,2rem)/1.3 var(--serif);text-shadow:0 0 25px #c59ed34d}
+ #show .reel-boundary span{font-size:clamp(.72rem,1.05vw,.9rem);color:#c8bbd5}
+ #show .reel-boundary::before,#show .reel-boundary::after{content:"";width:60%;height:1px;background:linear-gradient(90deg,transparent,#d6baaa90,transparent);margin:6px}
+ #show .scene.board .rail .table{z-index:1}
+ #show .scene.board .draw-status .draw-pips{display:none}
+ #show .scene.board .reel-steps{display:flex;flex-wrap:nowrap;gap:clamp(3px,.35vw,6px)}
+ #show .reel-step{position:relative;display:grid;place-items:center;width:clamp(22px,2vw,30px);height:30px;min-height:30px;padding:0;border:1px solid #c0b2dc4c;border-radius:6px;background:#242038;color:#c9bdd7;font:600 .73rem/1 monospace;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+ #show .reel-step.is-open{background:#77729455;border-color:#c6bfdc77;color:#f7f2fc}
+ #show .reel-step.is-pending{border-color:#ffd49e;color:#ffddb3;background:#7651356e}
+ #show .reel-step.is-focused{box-shadow:0 0 0 2px #f1d4bcbb,0 0 15px #f4d1a440;color:#fff4d8}
+ #show .reel-step:hover{background:#76708c99;border-color:#ffe3bb}
+ #show .reel-status{display:flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;font-size:.77rem;color:#e1cfeb}
+ #show .reel-status b{font:700 .92rem/1 monospace;color:#ffe5bf}
+ #show .reel-status span{color:#ccbcd6;border-left:1px solid #9181ac66;padding-left:9px}
+ #show .scene.board .rail.mouse-swiping .reel-boundary{opacity:0}
+ #show .scene:has(.rail.mouse-swiping) .gesture-track span{opacity:1;transition:none}
+ #show .scene.board .draw-guide{gap:5px}
+}
+@media(min-width:651px) and (max-width:950px){
+ #show .reel-step{width:20px;font-size:.63rem}
+ #show .table-foot{gap:7px}
+ #show .reel-status{font-size:.69rem}
+}
+
+@media(min-width:651px){
+ #show .scene.board .rail .reel-end-zone{display:grid;place-items:center;position:absolute;inset:9% 0 9% auto;width:max(24px,8.5%);z-index:38;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,#ad97cd33);border-left:1px dashed #e3c7efa0;transition:opacity .18s}
+ #show .scene.board .rail.mouse-swiping .reel-end-zone{opacity:1}
+ #show .reel-end-zone span{font-size:clamp(.65rem,1.15vw,.93rem);line-height:1.5;letter-spacing:.06em;color:#fbe4c7;text-shadow:0 2px 9px #090717;background:#171326cb;padding:8px 7px;border-radius:7px}
+}
