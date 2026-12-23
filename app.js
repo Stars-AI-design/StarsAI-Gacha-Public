@@ -47,7 +47,7 @@ const glitch=c=>c.obfuscated?'<span class="glitch-fx" aria-hidden="true" style="
 const artRatio=c=>Math.max(.05,Math.min(20,(c.artWidth||c.width||240)/(c.artHeight||c.height||334)));
 const ratioAttr=c=>'--art-r:'+artRatio(c)+';';
 const lockMark='<span class="lock-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>未获得</span></span>';
-const lockArt=c=>'<span class="archive-art '+(unlocked(c)?'':'locked-art')+'" style="'+ratioAttr(c)+'">'+art(c,'','loading="lazy" decoding="async"')+(unlocked(c)?glitch(c):lockMark)+'</span>';
+const lockArt=c=>'<span class="archive-art '+(unlocked(c)?'':'locked-art')+'" style="'+ratioAttr(c)+'">'+art(c,'','loading="lazy" decoding="async" fetchpriority="low"')+(unlocked(c)?glitch(c):lockMark)+'</span>';
 const rankList=[['legendary','SSR','星耀'],['rare','SR','稀有'],['mixed','ERR','故障混淆'],['normal','N','普通']];
 let archiveTier='all',archiveOwned=false;
 const number=v=>Number(v).toLocaleString('zh-CN');
@@ -147,7 +147,7 @@ function freshImageURL(src){
 }
 function loadPackImage(src){
  return new Promise((resolve,reject)=>{
-  const img=new Image();img.decoding='sync';let done=false;
+  const img=new Image();img.decoding='sync';img.fetchPriority='high';let done=false;
   const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;ok?resolve({img,src}):reject(Error('Image unavailable'))};
   const timer=setTimeout(()=>finish(false),9000);
   img.onerror=()=>finish(false);
@@ -167,12 +167,14 @@ function packLoadUI(loaded,total,failed=0){
  status.textContent=packLoading?'正在预加载卡图 '+loaded+'/'+total+(failed?' · '+failed+' 张待重试':''):failed?'有 '+failed+' 张图片未加载成功，保留本次抽卡结果，请重试。':'图片就绪 · '+total+'/'+total+' · 可以拆包';
  status.dataset.state=packLoading?'loading':failed?'error':'ready';
  if(retry)retry.hidden=packLoading||!failed;
+ const diag=$('packDiag');if(diag)diag.hidden=packLoading||!failed;
  scene.querySelectorAll('[data-action="rip"],[data-action="oneclick"]').forEach(b=>{b.disabled=!packReady});
 }
 async function preparePack(retry=false){
- if(packLoading||phase!=='sealed')return;
- const ticket=++preloadEpoch,list=deck.slice();
+ if(packLoading||!['sealed','restoring'].includes(phase))return;
+ const ticket=++preloadEpoch,list=deck.slice(),started=performance.now();
  if(!retry)preparedArt.clear();
+ window.StarsPerf?.event('pack-preload-start',{count:list.length,retry:Boolean(retry)});
  packReady=false;packLoading=true;
  let loaded=list.filter(c=>preparedArt.has(c.id)).length,failed=0,next=0;
  const pending=list.filter(c=>!preparedArt.has(c.id));
@@ -183,13 +185,15 @@ async function preparePack(retry=false){
   if(retry)sources.push(...sources.map(freshImageURL));
   for(const src of [...new Set(sources)]){try{result=await loadPackImage(src);break}catch{}if(ticket!==preloadEpoch)return}
   if(ticket!==preloadEpoch)return;
-  if(result){preparedArt.set(c.id,result);loaded++}else failed++;
+  if(result){preparedArt.set(c.id,result);loaded++;if(result.src!==previewSrc(c))window.StarsPerf?.event('preview-fallback',{tier:c.tier||'normal'})}else failed++;
   packLoadUI(loaded,list.length,failed);
  }};
  await Promise.all(Array.from({length:Math.min(3,pending.length)},worker));
- if(ticket!==preloadEpoch||!show.open||phase!=='sealed')return;
+ if(ticket!==preloadEpoch||!show.open||!['sealed','restoring'].includes(phase))return;
  packLoading=false;packReady=loaded===list.length;
  packLoadUI(loaded,list.length,failed);
+ window.StarsPerf?.event('pack-preload-end',{loaded,total:list.length,failed,ms:Math.round(performance.now()-started)});
+ if(packReady&&phase==='restoring'){needsRestore=false;deal(true)}
 }
 function resetPackLoad(){preloadEpoch++;packLoading=false;packReady=false}
 function imageStatus(img,state){
@@ -211,7 +215,7 @@ function recoverArt(img){
  const attempt=Number(img.dataset.assetAttempt||0),alternative=img.dataset.artAlternative;
  if(attempt===0&&alternative&&img.getAttribute('src')!==alternative){img.dataset.assetAttempt='1';img.src=alternative;return}
  if(attempt<2){img.dataset.assetAttempt='2';const src=freshImageURL(alternative||img.getAttribute('src'));if(src!==img.getAttribute('src')){img.src=src;return}}
- imageStatus(img,'failed');img.closest('.inspect-card')?.classList.remove('art-loading');
+ imageStatus(img,'failed');img.closest('.inspect-card')?.classList.remove('art-loading');window.StarsPerf?.event('visible-image-failed',{area:img.closest('.rare-scene')?'rare':img.closest('#info')?'detail':'table'});
 }
 document.addEventListener('error',e=>recoverArt(e.target),true);
 document.addEventListener('load',e=>{if(e.target.matches?.('img[data-art-alternative]'))imageStatus(e.target,'ready')},true);
@@ -396,7 +400,7 @@ function resetTilt(el){
 }
 let raf=0, tiltPending=null;
 function track(el,e){
- if(reduced.matches||(pocket.matches&&el.classList.contains('inspect-surface')))return;
+ if(reduced.matches||document.documentElement.classList.contains('perf-lite')||(pocket.matches&&el.classList.contains('inspect-surface')))return;
  const rect=el.getBoundingClientRect();
  aim(el,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);
 }
@@ -503,7 +507,12 @@ function packStart(){
  clearTimeout(dealTimer);effectTimers.forEach(clearTimeout);effectTimers=[];cancelGesture();endRare();blockUntil=0;viewIndex=0;
  scene.classList.remove('pack-complete','board','fresh-pack');deck=StarsDraw.draw(cards,8);scene.dataset.packRank=deck.some(c=>c.tier==='legendary')?'legendary':deck.some(c=>c.tier==='rare')?'rare':'normal';scene.style.setProperty('--card-count',deck.length);scene.classList.add('sealed');
  foil=deck.findIndex(rareCard);opened=new Set();phase='sealed';tear=null;touch=null;live.textContent='';
- scene.innerHTML='<div class="scene-idle" aria-hidden="true"><i></i><i></i><i></i></div><div class="salon-heading"><p class="salon-eyebrow">'+pool.edition+'</p><h2 id="stageTitle">拆封'+pool.name+'</h2></div><div class="pack-plinth"><span class="pack-orbit pack-orbit-outer" aria-hidden="true"></span><span class="pack-orbit pack-orbit-inner" aria-hidden="true"></span><span class="pack-side pack-side-left" aria-hidden="true">STARS ARCHIVE<i></i>SEALED COLLECTION</span><span class="pack-side pack-side-right" aria-hidden="true">VIRTUAL EDITION<i></i>'+String(deck.length).padStart(2,'0')+' CARDS</span><button class="pack-tear" type="button" data-action="rip" disabled aria-label="拆开'+deck.length+'张卡的卡包"><span class="pack-cards" aria-hidden="true"><i></i><i></i><i></i></span><span class="pack-skin"><span class="pack-keyvisual"><img src="'+escapeHTML(pool.cover)+'" alt=""></span><span class="pack-metal"></span><span class="pack-emblem">✦ <small>STAR MAIL</small></span><span class="pack-label"><b>'+escapeHTML(pool.name)+'</b><small>'+deck.length+' ILLUSTRATED CARDS</small><i>STARS AI · COLLECTION</i></span><span class="pack-crimp"></span></span><span class="pack-seam" aria-hidden="true"></span><span class="pack-omen" aria-hidden="true"></span><span class="pack-cap"><span class="pack-cap-text">✦ &nbsp; OPEN / 撕开</span><span class="pack-rip-icon" aria-hidden="true">›››</span></span><span class="pack-rip-meter" aria-hidden="true"><i></i></span></button></div><footer class="seal-footer"><p class="seal-instruction"><span aria-hidden="true">‹</span> 按住封口向右撕开 <span aria-hidden="true">›››</span></p><div class="pack-load" aria-label="卡图预加载"><progress id="packLoadProgress" max="'+deck.length+'" value="0"></progress><p id="packLoadStatus" role="status">正在预加载卡图 0/'+deck.length+'</p><button id="packLoadRetry" type="button" class="ghost" data-action="retry-load" hidden>重试图片加载</button></div><button type="button" class="primary one-click-open" data-action="oneclick" disabled>✦ 一键开包</button></footer>';
+ scene.innerHTML='<div class="scene-idle" aria-hidden="true"><i></i><i></i><i></i></div><div class="salon-heading"><p class="salon-eyebrow">'+pool.edition+'</p><h2 id="stageTitle">拆封'+pool.name+'</h2></div><div class="pack-plinth"><span class="pack-orbit pack-orbit-outer" aria-hidden="true"></span><span class="pack-orbit pack-orbit-inner" aria-hidden="true"></span><span class="pack-side pack-side-left" aria-hidden="true">STARS ARCHIVE<i></i>SEALED COLLECTION</span><span class="pack-side pack-side-right" aria-hidden="true">VIRTUAL EDITION<i></i>'+String(deck.length).padStart(2,'0')+' CARDS</span><button class="pack-tear" type="button" data-action="rip" disabled aria-label="拆开'+deck.length+'张卡的卡包"><span class="pack-cards" aria-hidden="true"><i></i><i></i><i></i></span><span class="pack-skin"><span class="pack-keyvisual"><img src="'+escapeHTML(pool.cover)+'" alt=""></span><span class="pack-metal"></span><span class="pack-emblem">✦ <small>STAR MAIL</small></span><span class="pack-label"><b>'+escapeHTML(pool.name)+'</b><small>'+deck.length+' ILLUSTRATED CARDS</small><i>STARS AI · COLLECTION</i></span><span class="pack-crimp"></span></span><span class="pack-seam" aria-hidden="true"></span><span class="pack-omen" aria-hidden="true"></span><span class="pack-cap"><span class="pack-cap-text">✦ &nbsp; OPEN / 撕开</span><span class="pack-rip-icon" aria-hidden="true">›››</span></span><span class="pack-rip-meter" aria-hidden="true"><i></i></span></button></div><footer class="seal-footer"><p class="seal-instruction"><span aria-hidden="true">‹</span> 按住封口向右撕开 <span aria-hidden="true">›››</span></p><div class="pack-load" aria-label="卡图预加载"><progress id="packLoadProgress" max="'+deck.length+'" value="0"></progress><p id="packLoadStatus" role="status">正在预加载卡图 0/'+deck.length+'</p><button id="packLoadRetry" type="button" class="ghost" data-action="retry-load" hidden>重试图片加载</button><button id="packDiag" type="button" class="ghost" data-action="diagnostics" hidden>查看故障诊断</button></div><button type="button" class="primary one-click-open" data-action="oneclick" disabled>✦ 一键开包</button></footer>';
+ preparePack();
+}
+function restorePack(){
+ resetPackLoad();phase='restoring';scene.className='scene sealed';scene.style.setProperty('--card-count',deck.length);
+ scene.innerHTML='<div class="scene-idle" aria-hidden="true"><i></i><i></i><i></i></div><div class="salon-heading"><p class="salon-eyebrow">RESUME COLLECTION</p><h2 id="stageTitle">正在恢复 '+escapeHTML(pool.name)+'</h2></div><div class="resume-mark" aria-hidden="true">✦</div><footer class="seal-footer"><div class="pack-load"><progress id="packLoadProgress" max="'+deck.length+'" value="0"></progress><p id="packLoadStatus" role="status">正在恢复卡图…</p><button id="packLoadRetry" type="button" class="ghost" data-action="retry-load" hidden>重试图片加载</button><button id="packDiag" type="button" class="ghost" data-action="diagnostics" hidden>查看故障诊断</button></div><p class="seal-instruction">保留已翻开的 '+opened.size+' 张卡，不重新抽取。</p></footer>';
  preparePack();
 }
 function rip(skip=false){
@@ -698,7 +707,7 @@ function playRare(c,onReveal){
  layer.classList.toggle('legend-reveal',legend);layer.innerHTML='<span class="rare-art-field" aria-hidden="true">'+art(c)+'</span><span class="legend-gate"></span><span class="legend-rays"></span><span class="rare-halo"></span><span class="rare-prism"></span><canvas></canvas><span class="rare-ring"></span><span class="omen"><i>'+(legend?'✧':'☾')+'</i><b>'+(legend?'星门开启':'星光苏醒')+'</b><small>'+(legend?'STELLAR LEGEND':'SPECIAL REVEAL')+'</small></span><span class="rare-wide" style="'+ratioAttr(c)+'" hidden><span class="rare-window">'+art(c)+'<span class="rare-caption"><b>'+rarity(c)+' · 收藏演出</b><strong>'+c.name+'</strong></span></span></span>';
  layer.classList.toggle('portrait-rare',Boolean(c.width&&c.height&&c.height>c.width));layer.hidden=false;layer.setAttribute('aria-hidden','false');watchPackArt(layer);
  const skip=document.createElement('button');skip.type='button';skip.className='rare-skip';skip.setAttribute('aria-label','跳过稀有演出，查看大图');skip.innerHTML='<span>点击跳过演出</span>';layer.append(skip);
- soundOf('omen');if(!pocket.matches&&!matchMedia('(pointer: coarse)').matches)drawStars(layer.querySelector('canvas'),duration);
+ soundOf('omen');if(!pocket.matches&&!matchMedia('(pointer: coarse)').matches&&!document.documentElement.classList.contains('perf-lite'))drawStars(layer.querySelector('canvas'),duration);
  revealCue=setTimeout(()=>{
   const complete=settleRare;settleRare=null;
   layer.classList.add('lit');layer.querySelector('.rare-wide').hidden=false;
@@ -706,6 +715,7 @@ function playRare(c,onReveal){
  },cue);
  const finishRare=()=>{
   if(layer.hidden)return;
+  if($('perfDiagnostics').open){$('perfDiagnostics').addEventListener('close',finishRare,{once:true});return}
   const wide=layer.querySelector('.rare-wide'),origin=wide&&!wide.hidden?wide.getBoundingClientRect():scene.querySelector('.tile[data-i="'+deck.indexOf(c)+'"]')?.getBoundingClientRect();
   endRare();blockUntil=0;cancelGesture();stopMouseSweep();
   if(show.open&&phase==='table'&&unlocked(c)&&!info.open){live.textContent=rarity(c)+'已获得。关闭大图后继续翻卡。';openInfo(c,false,origin)}
@@ -744,7 +754,7 @@ function playGlitch(b,c){
 }
 function rareActive(){return scene.classList.contains('glitch-active')||!!scene.querySelector('.rare-scene:not([hidden])')}
 function reveal(i,sweep=false){
- if(phase!=='table'||opened.has(i)||!deck[i]||rareActive()||(!sweep&&performance.now()<blockUntil))return false;
+ if(phase!=='table'||$('perfDiagnostics').open||opened.has(i)||!deck[i]||rareActive()||(!sweep&&performance.now()<blockUntil))return false;
  const b=scene.querySelector('[data-i="'+i+'"]'),c=deck[i],rare=rareCard(c),legend=c.tier==='legendary';
  const restoreFocus=pocket.matches&&document.activeElement?.matches('.tile');
  viewIndex=i;if(!pocket.matches)reelFocus(i);syncView();
@@ -813,13 +823,13 @@ function setAutoUI(){
 }
 function scheduleAuto(delay=220){
  clearTimeout(autoTimer);autoTimer=0;
- if(!autoOpen||!show.open||phase!=='table'||info.open||rareActive())return;
+ if(!autoOpen||!show.open||phase!=='table'||info.open||$('perfDiagnostics').open||rareActive())return;
  if(opened.size>=deck.length){stopAuto();return}
  autoTimer=setTimeout(autoStep,delay);
 }
 function autoStep(){
  clearTimeout(autoTimer);autoTimer=0;
- if(!autoOpen||!show.open||phase!=='table'||info.open||rareActive())return;
+ if(!autoOpen||!show.open||phase!=='table'||info.open||$('perfDiagnostics').open||rareActive())return;
  if(opened.size>=deck.length){stopAuto();return}
  readyAudio();advance(true);
  if(!rareActive())scheduleAuto(215);
@@ -866,11 +876,12 @@ gate.addEventListener('pointerleave',()=>steerGate(50,50));
 reduced.addEventListener('change',()=>steerGate(50,50));
 $('play').onclick=()=>{
  if(show.open||entering)return;
+ poolRequest++;poolPending=false;updatePoolLoading();
  readyAudio();
  const enter=()=>{
   entering=false;gate.classList.remove('entering');
   show.showModal();document.body.style.overflow='hidden';
-  if(phase==='table'&&opened.size<deck.length){if(needsRestore||scene.querySelector('[data-action=fast]')){scene.className='scene sealed';scene.style.setProperty('--card-count',deck.length);deal(true);needsRestore=false}else {reelSlots=[...scene.querySelectorAll('.slot')];paintReel();$('stageTitle').focus({preventScroll:true})}}else {needsRestore=false;packStart();}
+  if(phase==='table'&&opened.size<deck.length){if(needsRestore||scene.querySelector('[data-action=fast]')||deck.some(c=>!preparedArt.has(c.id))){restorePack()}else {reelSlots=[...scene.querySelectorAll('.slot')];paintReel();$('stageTitle').focus({preventScroll:true})}}else {needsRestore=false;packStart();}
  };
  if(reduced.matches){enter();return}
  entering=true;gate.classList.add('entering');soundOf('tap');setTimeout(enter,280);
@@ -879,6 +890,7 @@ $('closeShow').onclick=()=>show.close();
 show.addEventListener('close',()=>{
  document.body.style.overflow='';stopAuto();resetReel(viewIndex);resetPackLoad();scene.querySelectorAll('.flat-turn-back').forEach(b=>b.classList.remove('flat-turn-back'));
  if(phase==='dealing'){clearTimeout(dealTimer);phase='idle'}
+ if(phase==='restoring'){phase='table';needsRestore=true}
  tear=null;touch=null;stopMouseSweep();cancelGesture();endRare();blockUntil=0;
  gallery();updatePlay();
 });
@@ -896,6 +908,7 @@ scene.addEventListener('click',e=>{
  readyAudio();
  switch(b.dataset.action){
   case 'retry-load':preparePack(true);return;
+  case 'diagnostics':window.StarsPerf?.open();return;
   case 'rip':rip();return;
   case 'skip':rip(true);return;
   case 'oneclick':beginAuto();return;
@@ -979,28 +992,83 @@ function refreshCoverLocks(){
  document.querySelectorAll('.cover-locked').forEach(el=>el.classList.remove('cover-locked'));
  show.style.setProperty('--pack-art','url("'+pool.cover+'")');
 }
+function poolThumb(p){return p.cards.find(c=>c.src===p.thumb)?.preview||p.thumb}
 function poolShortName(p){return p.id==='eagle-miku'?'Miku 星海':p.id==='eagle-serika'?'黑猫 芹香':p.name}
 function renderPoolControls(){
- $('poolTabs').innerHTML=pools.map((p,i)=>'<button type="button" class="pool-choice" data-pool="'+p.id+'" aria-label="'+escapeHTML(p.name)+'，'+p.cards.length+' 张卡" aria-pressed="'+(p===pool)+'" style="--choice-accent:'+escapeHTML(p.color)+'"><span class="pool-thumb"><img src="'+escapeHTML(p.thumb)+'" alt="" decoding="async"></span><span class="pool-choice-copy"><small>'+String(i+1).padStart(2,'0')+' / '+p.cards.length+' CARDS</small><strong>'+escapeHTML(p.name)+'</strong><span class="pool-mobile-name">'+escapeHTML(poolShortName(p))+'</span></span><span class="pool-selected" aria-hidden="true">✓</span></button>').join('');
+ $('poolTabs').innerHTML=pools.map((p,i)=>'<button type="button" class="pool-choice" data-pool="'+p.id+'" aria-label="'+escapeHTML(p.name)+'，'+p.cards.length+' 张卡" aria-pressed="'+(p===pool)+'" style="--choice-accent:'+escapeHTML(p.color)+'"><span class="pool-thumb"><img src="'+escapeHTML(poolThumb(p))+'" alt="" decoding="async" loading="lazy" fetchpriority="low"></span><span class="pool-choice-copy"><small>'+String(i+1).padStart(2,'0')+' / '+p.cards.length+' CARDS</small><strong>'+escapeHTML(p.name)+'</strong><span class="pool-mobile-name">'+escapeHTML(poolShortName(p))+'</span></span><span class="pool-selected" aria-hidden="true">✓</span></button>').join('');
  $('poolTotal').textContent=pools.length;
  $('poolTabs').style.setProperty('--pool-visible',String(Math.min(pools.length,3)));
  $('poolPage').textContent=String(pools.indexOf(pool)+1).padStart(2,'0')+' / '+String(pools.length).padStart(2,'0');refreshCoverLocks();
 }
-function mountVisual(p){
- if(document.querySelector('[data-layer="'+p.id+'"]'))return;
+const visualJobs=new Map();
+function heroImage(img,source,fallback,priority='auto'){
+ return new Promise(resolve=>{
+  let done=false,attempted=false;
+  const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(ok)};
+  const timer=setTimeout(()=>finish(false),8500);
+  img.alt='';img.decoding='async';img.fetchPriority=priority;
+  const load=()=>{if(!img.naturalWidth){finish(false);return}if(typeof img.decode!=='function'){finish(true);return}const t=setTimeout(()=>finish(img.naturalWidth>0),1200);img.decode().then(()=>{clearTimeout(t);finish(true)},()=>{clearTimeout(t);finish(img.naturalWidth>0)})};
+  img.onload=load;img.onerror=()=>{
+   if(!attempted&&fallback&&fallback!==source){attempted=true;img.src=fallback;return}
+   finish(false);
+  };
+  img.src=source;
+ });
+}
+function mountVisual(p,priority='auto'){
+ if(visualJobs.has(p.id))return visualJobs.get(p.id);
+ document.querySelectorAll('[data-layer="'+p.id+'"],[data-feature="'+p.id+'"]').forEach(el=>el.remove());
  const visuals=$('poolVisuals'),layer=document.createElement('div');layer.dataset.layer=p.id;layer.className='pool-layer '+(p.fullHero?'full-pool-hero':'pool-ambient');
  const showcase=Boolean(p.showcaseHero)||p.id==='eagle-miku'||p.id==='eagle-serika';
- const img=new Image();img.src=p.ambient||p.cover;img.alt='';img.decoding='async';
+ const img=new Image(),ambient=p.ambient||p.cover,ambientFallback=p.cards.find(c=>c.src===ambient)?.preview||p.cover;
+ const jobs=[heroImage(img,ambient,ambientFallback,priority)];
  if(p.fullHero){const picture=document.createElement('picture'),source=document.createElement('source');source.media='(max-width:650px)';source.srcset=p.cover;picture.append(source,img);layer.append(picture)}else layer.append(img);
  visuals.append(layer);
+ let feat=null;
  if(!p.fullHero){
-  const feat=document.createElement('div');feat.className='pool-feature'+(showcase?' showcase-hero':'');feat.dataset.feature=p.id;
+  feat=document.createElement('div');feat.className='pool-feature'+(showcase?' showcase-hero':'');feat.dataset.feature=p.id;
   const frame=document.createElement('div');frame.className='feature-card';
   const coverInfo=p.cards.find(c=>c.src===(showcase?p.ambient:p.cover))||coverCard(p);frame.style.setProperty('--cover-r',coverInfo?artRatio(coverInfo):.67);
-  const cover=new Image();cover.src=showcase?p.ambient:p.cover;cover.alt='';cover.decoding='async';frame.append(cover);feat.append(frame);
+  const cover=new Image();frame.append(cover);feat.append(frame);
+  jobs.push(heroImage(cover,showcase?p.ambient:p.cover,coverInfo?.preview||p.cover,priority));
   if(showcase){const flare=document.createElement('span');flare.className='showcase-flare';feat.append(flare)}
-  visuals.append(feat)
+  visuals.append(feat);
  }
+ const task=Promise.all(jobs).then(ok=>{
+  if(ok.every(Boolean))return true;
+  if(p.id!==pool.id){layer.remove();feat?.remove()}
+  if(visualJobs.get(p.id)===task)visualJobs.delete(p.id);
+  window.StarsPerf?.event('hero-image-failed',{count:ok.filter(x=>!x).length});
+  return false;
+ });
+ visualJobs.set(p.id,task);return task;
+}
+let poolRequest=0,poolPending=false,prewarmTimer=0,pruneTimer=0;
+function updatePoolLoading(message=''){
+ const node=$('poolLoadNotice');if(node){node.hidden=!message;node.textContent=message}
+ $('poolTabs').setAttribute('aria-busy',String(poolPending));
+}
+function prewarmAdjacent(){
+ clearTimeout(prewarmTimer);const target=pool.id;
+ const enqueue=()=>{
+  if(show.open||info.open||document.hidden||pool.id!==target||poolPending)return;
+  const conn=navigator.connection;
+  if(conn?.saveData||['slow-2g','2g','3g'].includes(conn?.effectiveType))return;
+  const i=pools.indexOf(pool),next=pools[(i+1)%pools.length];
+  if(next&&next!==pool)void mountVisual(next,'low');
+ };
+ // Let critical images and interaction finish before using spare bandwidth.
+ prewarmTimer=setTimeout(()=>{if('requestIdleCallback' in window)requestIdleCallback(enqueue,{timeout:2000});else enqueue()},1100);
+}
+function pruneVisuals(){
+ clearTimeout(pruneTimer);pruneTimer=setTimeout(()=>{
+  if(poolPending)return;
+  const i=pools.indexOf(pool),keep=new Set([pool.id,pools[(i+1)%pools.length]?.id,pools[(i+pools.length-1)%pools.length]?.id]);
+  for(const el of document.querySelectorAll('[data-layer],[data-feature]')){
+   const id=el.dataset.layer||el.dataset.feature;
+   if(!keep.has(id)){el.remove();visualJobs.delete(id)}
+  }
+ },850);
 }
 let cycleTime=performance.now(),autoPause=reduced.matches,importing=false,scrollLock=0;
 function resetCycle(){cycleTime=performance.now();$('poolTimer').style.width='0%'}
@@ -1010,12 +1078,21 @@ function centerActive(){
  const x=rail.scrollWidth<=rail.clientWidth+3?0:left<rail.scrollLeft?left:right>rail.scrollLeft+rail.clientWidth?right-rail.clientWidth:rail.scrollLeft;
  rail.scrollTo({left:x,behavior:reduced.matches?'instant':'smooth'});
 }
-function movePool(dir,auto=false){const i=(pools.indexOf(pool)+dir+pools.length)%pools.length;selectPool(pools[i].id,auto)}
+function movePool(dir,auto=false){const i=(pools.indexOf(pool)+dir+pools.length)%pools.length;return selectPool(pools[i].id,auto)}
 
-function selectPool(id,auto=false){
+async function selectPool(id,auto=false){
  sweepPoint=null;
  const next=pools.find(p=>p.id===id);
- if(!next||next===pool||show.open||entering||importing)return;resetCycle();
+ if(!next||show.open||entering||importing)return;
+ const ticket=++poolRequest;
+ if(next===pool){poolPending=false;updatePoolLoading();return}
+ poolPending=true;updatePoolLoading('正在准备 '+next.name+'…');resetCycle();
+ const ready=await mountVisual(next,'high');
+ if(ticket!==poolRequest)return;
+ poolPending=false;
+ if(!ready){updatePoolLoading('卡包画面加载失败，请再次点击重试。');resetCycle();return}
+ if(show.open||entering||importing){updatePoolLoading();return}
+ updatePoolLoading();resetCycle();
  clearTimeout(dealTimer);effectTimers.forEach(clearTimeout);effectTimers=[];cancelGesture();endRare();
  if(phase==='table'&&opened.size<deck.length)sessions.set(pool.id,{phase,deck,opened,foil,viewIndex});
  else sessions.delete(pool.id);
@@ -1039,26 +1116,26 @@ function selectPool(id,auto=false){
   gate.querySelector('.gate-copy').animate([{opacity:.28,transform:'translateY(12px)'},{opacity:1,transform:'translateY(0)'}],{duration:430,easing:'cubic-bezier(.18,.7,.2,1)'});
  }
  $('poolAnnouncement').textContent='已选择 '+pool.name+'，'+cards.length+' 张卡';
- gallery();updatePlay();centerActive();for(const p of [pools[(pools.indexOf(pool)+1)%pools.length],pools[(pools.indexOf(pool)+pools.length-1)%pools.length]])if(p)mountVisual(p);if(!auto){readyAudio();soundOf('tap')}
+ gallery();updatePlay();centerActive();prewarmAdjacent();pruneVisuals();if(!auto){readyAudio();soundOf('tap')}
  if(!auto&&Math.abs(gate.getBoundingClientRect().top)>80)gate.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
 }
 renderPoolControls();
 $('poolTabs').addEventListener('click',e=>{const b=e.target.closest('[data-pool]');if(b)selectPool(b.dataset.pool)});
 $('poolTabs').addEventListener('keydown',e=>{
  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();
- movePool(e.key==='ArrowRight'?1:-1);$('poolTabs').querySelector('[data-pool="'+pool.id+'"]').focus();
+ movePool(e.key==='ArrowRight'?1:-1).then(()=>$('poolTabs').querySelector('[data-pool="'+pool.id+'"]')?.focus());
 });
 let poolSwipe=null;
 gate.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.target.closest('button,a,.pool-dock'))return;poolSwipe={id:e.pointerId,x:e.clientX,y:e.clientY}});
 gate.addEventListener('pointerup',e=>{if(!poolSwipe||e.pointerId!==poolSwipe.id)return;const dx=e.clientX-poolSwipe.x,dy=e.clientY-poolSwipe.y;poolSwipe=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4){movePool(dx<0?1:-1)}});
 gate.addEventListener('pointercancel',()=>poolSwipe=null);
 gate.dataset.pool=pool.id;show.dataset.pool=pool.id;gate.style.setProperty('--pool-accent',pool.color);show.style.setProperty('--pool-accent',pool.color);show.style.setProperty('--pack-art','url("'+pool.cover+'")');show.classList.toggle('portrait-pool',pool.cards.some(c=>c.width&&c.height&&c.height>c.width));
-mountVisual(pool);document.querySelector('[data-layer="'+pool.id+'"]').classList.add('active');document.querySelector('[data-feature="'+pool.id+'"]')?.classList.add('active');
+mountVisual(pool,'high').then(ok=>{if(ok)prewarmAdjacent();else updatePoolLoading('封面暂未加载，仍可打开卡包。')});document.querySelector('[data-layer="'+pool.id+'"]').classList.add('active');document.querySelector('[data-feature="'+pool.id+'"]')?.classList.add('active');
 $('hero-title').innerHTML=escapeHTML(pool.first||pool.name)+'<em>'+escapeHTML(pool.last||'')+'</em>';
 $('poolEdition').textContent=pool.tag;$('poolSubtitle').textContent=pool.caption;
 $('book-title').textContent=pool.name+' · 图鉴';$('archiveCount').textContent=cards.length+' 张插画 · 点开查看';
 $('pack-title').textContent=pool.name+' · 插画集';$('stagePoolName').innerHTML=escapeHTML(pool.name)+'<small> / STAR MAIL</small>';
-for(const next of pools.slice(1,3))mountVisual(next);
+
 $('poolCount').textContent=cards.length+' 张 · 每包 '+deckSize()+' 张';
 $('packSummary').textContent=cards.length+' 张卡 · 随机抽取 '+deckSize()+' 张。'+tierSummary();
 $('poolPrev').onclick=()=>movePool(-1);$('poolNext').onclick=()=>movePool(1);
@@ -1067,11 +1144,12 @@ setPause(autoPause);$('poolAuto').onclick=()=>setPause(!autoPause);
 reduced.addEventListener('change',()=>{if(reduced.matches)setPause(true)});
 setInterval(()=>{
  const r=gate.getBoundingClientRect(),visible=r.top>=-70&&r.bottom>=innerHeight*.68;
- if(autoPause||importing||gate.querySelector(':focus-visible')||poolSwipe||document.getElementById('importDialog').open||$('unmixDialog').open||show.open||info.open||entering||document.hidden||!visible||pools.length<2){resetCycle();return}
+ if(autoPause||poolPending||importing||gate.querySelector(':focus-visible')||poolSwipe||document.getElementById('importDialog').open||$('unmixDialog').open||show.open||info.open||entering||document.hidden||!visible||pools.length<2){resetCycle();return}
  const elapsed=performance.now()-cycleTime;$('poolTimer').style.width=Math.min(100,elapsed/85)+'%';
  if(elapsed>=8500)movePool(1,true);
 },100);
 show.addEventListener('close',resetCycle);info.addEventListener('close',resetCycle);$('unmixDialog').addEventListener('close',resetCycle);
+$('perfDiagnostics').addEventListener('close',()=>{resetCycle();if(autoOpen&&show.open&&!info.open&&!rareActive())scheduleAuto(180)});
 gate.addEventListener('pointerdown',resetCycle,{passive:true});
 // Local-only folder importer: stores thumbnails and metadata in IndexedDB, never uploads files.
 const importDialog=$('importDialog'),localDB='stars-pool-local-v1';
@@ -1088,7 +1166,7 @@ function registerLocal(record){
  const next=hydrate(record),old=pools.find(p=>p.id===next.id);
  if(old){const idx=pools.indexOf(old);pools[idx]=next;
   for(let i=allCards.length-1;i>=0;i--)if(old.cards.includes(allCards[i]))allCards.splice(i,1);
-  document.querySelectorAll('[data-layer="'+old.id+'"],[data-feature="'+old.id+'"]').forEach(el=>el.remove());
+  document.querySelectorAll('[data-layer="'+old.id+'"],[data-feature="'+old.id+'"]').forEach(el=>el.remove());visualJobs.delete(old.id);
   sessions.delete(old.id);
   if(pool===old){phase='idle';deck=[];opened=new Set();needsRestore=false}
   for(const c of old.cards){URL.revokeObjectURL(c.src);if(c.preview)URL.revokeObjectURL(c.preview)}

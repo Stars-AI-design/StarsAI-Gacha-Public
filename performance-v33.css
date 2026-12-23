@@ -1,0 +1,38 @@
+/* V33: reduce hidden page work and let loading retain the previous hero. */
+#poolLoadNotice{position:absolute;z-index:5;right:12px;bottom:calc(100% + 5px);padding:6px 10px;border-radius:8px;background:#1c192bef;color:#f4e7f0;font-size:.73rem;line-height:1.4;box-shadow:0 3px 12px #0906154d;max-width:92%;pointer-events:none}
+#poolLoadNotice[hidden]{display:none!important}
+.pool-dock{position:relative}
+.perf-modal body>main *, .perf-modal body>main *::before,.perf-modal body>main *::after,
+.perf-hidden body *,.perf-hidden body *::before,.perf-hidden body *::after{animation-play-state:paused!important}
+.perf-layer-blocked #show *,.perf-layer-blocked #show *::before,.perf-layer-blocked #show *::after{animation-play-state:paused!important}
+.perf-lite .gate-field,.perf-lite #show .stage-field,.perf-lite #show .atelier-orbit,.perf-lite #show .scene-idle i:first-child{display:none!important}
+.perf-lite .gate .pool-feature.active::before,.perf-lite .gate .pool-feature.active::after,
+.perf-lite .gate .pool-feature .showcase-flare,.perf-lite .gate .gate-embers{display:none!important}
+.perf-lite .gate .pool-layer.active img,.perf-lite .gate .pool-feature.active .feature-card{animation:none!important}
+.perf-lite #show .table-foot,.perf-lite #show .stage-header,.perf-lite #info .card-view-bg img{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.perf-lite #show .rail .tile .diffraction,.perf-lite #show .rail .tile .foil-grain,.perf-lite #show .rail .tile .specular,
+.perf-lite #show .rare-prism,.perf-lite #show .rare-scene canvas,.perf-lite #show .legend-rays,.perf-lite #info .inspect-card .diffraction,.perf-lite #info .inspect-card .foil-grain,.perf-lite #info .inspect-card .specular{display:none!important}
+.perf-lite #show .rare-art-field img,.perf-lite #info .card-view-bg img{filter:none!important;opacity:.4}
+.perf-lite #show .tile .back::before,.perf-lite #show .tile .back::after{animation:none!important}
+.perf-lite #show .scene:not(.fresh-pack) .salon-runway::before,.perf-lite #show .scene:not(.fresh-pack) .salon-runway::after{animation:none!important}
+#show #perfStage{min-width:36px;padding:0;font:600 1rem/1 var(--sans)}
+.perf-link{border:0;background:none;color:#d9c4e8;font:inherit;padding:4px 6px;text-decoration:underline;cursor:pointer}
+#perfDiagnostics{width:min(600px,calc(100% - 24px));max-height:92vh;max-height:92dvh;background:#211b34;border:1px solid #c7add879;color:#f8edff;border-radius:16px;padding:0;overflow:auto}
+#perfDiagnostics::backdrop{background:#100d1de8;backdrop-filter:none}
+.perf-dialog-body{display:grid;gap:12px;padding:20px}
+.perf-dialog-body header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.perf-dialog-body h2{font-size:clamp(1.25rem,5vw,1.7rem);margin:0}
+.perf-dialog-body p{font-size:.83rem;color:#d3c3df;line-height:1.5}
+#perfClose{width:40px;padding:0;font-size:1.4rem}
+.perf-choice{display:flex;justify-content:space-between;gap:10px;align-items:center;color:#eacdec}
+#perfMode{font:inherit;background:#17162a;color:#f8edff;border:1px solid #a88bc077;border-radius:8px;padding:8px;max-width:62%}
+#perfReport{resize:vertical;width:100%;background:#110e20;color:#ded4ec;border:1px solid #9983b666;border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,monospace;max-height:38vh}
+#perfStatus{min-height:1em}
+@media(max-width:650px){
+ #show #perfStage{width:30px;min-width:30px;min-height:38px}
+ #show .stage-controls{gap:4px}
+ #show .stage-identity{min-width:0;font-size:.86rem;gap:6px}
+ #show #stagePoolName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .perf-dialog-body{padding:15px}
+}
+.resume-mark{font:400 clamp(3rem,12vw,7rem)/1 var(--serif);color:#ffe3b7;text-shadow:0 0 26px #e3bdfa70}

@@ -72,11 +72,12 @@
   }
  }
  const gate=document.getElementById('nightGate');
- const home=new LensField(gate.querySelector('canvas'),gate,()=>!show.open&&gate.getBoundingClientRect().bottom>0,true);
- const stage=new LensField(show.querySelector('.stage-field'),show,()=>show.open&&!mobile.matches&&!document.getElementById('info').open);
+ const home=new LensField(gate.querySelector('canvas'),gate,()=>!document.documentElement.classList.contains('perf-modal')&&!document.documentElement.classList.contains('perf-lite')&&gate.getBoundingClientRect().bottom>0,true);
+ const stage=new LensField(show.querySelector('.stage-field'),show,()=>show.open&&!mobile.matches&&!document.getElementById('info').open&&!document.getElementById('perfDiagnostics').open&&!document.documentElement.classList.contains('perf-lite'));
  const onRoomChange=()=>{home.wake?.();stage.wake?.()};
  new MutationObserver(onRoomChange).observe(show,{attributes:true,attributeFilter:['open']});
  new MutationObserver(onRoomChange).observe(document.getElementById('info'),{attributes:true,attributeFilter:['open']});
+ new MutationObserver(onRoomChange).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  addEventListener('scroll',()=>{if(!home.running&&home.active())home.wake?.()},{passive:true});
  function burst(e){const el=e.detail.tile;if(!el)return;const r=el.getBoundingClientRect();stage.burst(r.left+r.width/2,r.top+r.height/2,!!e.detail.rare||e.type==='pack-rip')}
  scene.addEventListener('card-reveal',burst);scene.addEventListener('pack-rip',burst);
