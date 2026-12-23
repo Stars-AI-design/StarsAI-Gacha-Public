@@ -15,6 +15,7 @@ const byId=id=>allCards.find(c=>c.id===id), keep=(k,v)=>{try{localStorage.setIte
 let glitchTimer=0;
 let revealCue=0, fxFrame=0, settleRare=null,autoTimer=0,autoOpen=false;
 let sweepPoint=null,mouseSweep=null,drag=null, holdTimer=0, rareTimer=0, blockUntil=0, eatClickUntil=0, viewIndex=0;
+let reelPos=0,reelTarget=0,reelVelocity=0,reelFrame=0,reelLast=0,reelSlots=[];
 let foils=new Set(), inspectDrag=null, owned={}, favorite='', sound=false, ac, phase='idle', deck=[], opened=new Set(), foil, dealTimer=0, effectTimers=[], tear=null, touch=null;
 try{
  const x=JSON.parse(localStorage.getItem(key)||'{}');
@@ -25,7 +26,8 @@ try{
  sound=localStorage.getItem(soundKey)==='on';
 }catch{}
 const finish='<span class="diffraction" aria-hidden="true"></span><span class="foil-grain" aria-hidden="true"></span><span class="specular" aria-hidden="true"></span>';
-const art=(c, alt='', extra='')=>'<img src="'+escapeHTML(c.src)+'" alt="'+escapeHTML(alt)+'" '+extra+'>';
+const previewSrc=c=>c.preview||c.src;
+const art=(c, alt='', extra='')=>'<img src="'+escapeHTML(previewSrc(c))+'" alt="'+escapeHTML(alt)+'" '+extra+'>';
 function audioButton(){for(const id of ['audio','stageSound']){$(id).setAttribute('aria-pressed',String(sound));$(id).querySelector('span').textContent=sound?'音效开':'音效关'}}
 function readyAudio(){if(!sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac??=new A();if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}}
 function soundOf(cue){
@@ -38,7 +40,7 @@ $('stageSound').onclick=$('audio').onclick=()=>{sound=!sound;keep(soundKey,sound
 function tierSummary(){const q=StarsDraw.counts(cards);return (pool.ratingRule==='stars-or-area'?' Eagle 评分 4 星至少 SR，5 星 SSR；高分辨率可提升等级。':'')+' 当前卡池：N '+q.normal+' / SR '+q.rare+' / SSR '+q.legendary+(q.mixed?' / ERR '+q.mixed:'')+'。'+(q.rare?'每包至少 SR 或更高；SSR 仅概率出。':'此卡池无 SR，无法提供 SR 保底；SSR 仅概率出。');}
 const unlocked=c=>Boolean(c&&owned[c.id]);
 const category=c=>StarsDraw.category(c);
-const glitch=c=>c.obfuscated?'<span class="glitch-fx" aria-hidden="true" style="--glitch-art:url(&quot;'+escapeHTML(c.src)+'&quot;)"><i></i><b></b><em></em></span>':'';
+const glitch=c=>c.obfuscated?'<span class="glitch-fx" aria-hidden="true" style="--glitch-art:url(&quot;'+escapeHTML(previewSrc(c))+'&quot;)"><i></i><b></b><em></em></span>':'';
 const artRatio=c=>Math.max(.05,Math.min(20,(c.artWidth||c.width||240)/(c.artHeight||c.height||334)));
 const ratioAttr=c=>'--art-r:'+artRatio(c)+';';
 const lockMark='<span class="lock-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>未获得</span></span>';
@@ -135,9 +137,9 @@ function saveName(c){
 }
 const predecoded=new Map();
 function predecodeDeck(list){
- for(const c of list){if(predecoded.has(c.src))continue;const img=new Image();img.decoding='async';img.src=c.src;const pending=typeof img.decode==='function'?img.decode().catch(()=>{}):Promise.resolve();predecoded.set(c.src,{img,pending})}
+ for(const c of list){const src=previewSrc(c);if(predecoded.has(src))continue;const img=new Image();img.decoding='async';img.src=src;const pending=typeof img.decode==='function'?img.decode().catch(()=>{}):Promise.resolve();predecoded.set(src,{img,pending})}
  // Limit retained decoded art to the current pack instead of gallery size.
- for(const src of predecoded.keys())if(!list.some(c=>c.src===src))predecoded.delete(src);
+ for(const src of predecoded.keys())if(!list.some(c=>previewSrc(c)===src))predecoded.delete(src);
 }
 function openInfo(c,forceFoil=false,origin=null){
  const el=$('infoBody');
@@ -146,7 +148,7 @@ function openInfo(c,forceFoil=false,origin=null){
  info.classList.toggle('card-view',Boolean(c));setGlitchEdge(info,Boolean(c?.obfuscated));
  if(c){
   const holo=!c.obfuscated&&(forceFoil||foils.has(c.id)||rareCard(c)),tier=category(c);
-  el.innerHTML='<div class="card-view-bg" aria-hidden="true">'+art(c)+'</div><header class="card-view-head"><span class="rank-emblem rank-'+tier+'">'+rarity(c)+'</span><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><button type="button" id="closeCard" class="ghost" aria-label="返回上一层">×</button></header><div class="card-view-stage rank-'+tier+'" style="'+ratioAttr(c)+'"><div class="card-view-entry"><div class="inspect-surface '+(holo?'is-holo':'')+'" tabindex="0" role="group" aria-label="卡牌大图：'+escapeHTML(c.name)+'" aria-describedby="foilHint"><div class="card-book"><div class="card-book-face card-picture"><div class="inspect-card">'+art(c,'插画：'+c.name)+glitch(c)+(holo?finish:'')+'<span class="inspect-border" aria-hidden="true"></span><span class="rank-idle" aria-hidden="true"></span></div></div><div class="card-book-face card-data" aria-hidden="true" inert><div class="card-data-bg" aria-hidden="true">'+art(c)+'</div><div class="card-data-scroll"><div class="data-header"><span>CREATOR NOTES</span><h3>创作档案</h3><p>'+escapeHTML(c.name)+' · '+rarity(c)+(c.obfuscated?' · 混淆版':'')+'</p></div><a class="primary save-card-image" href="'+escapeHTML(c.src)+'" download="'+escapeHTML(saveName(c))+'">保存图片</a>'+(c.obfuscated?'<p class="save-note">保存的是混淆版本，可通过下方按钮进入解混淆。</p>':'')+(c.obfuscated?'<button type="button" id="cardUnmix" class="ghost card-unmix-link">去解混淆</button>':'')+generationPanel(c)+'</div></div></div></div></div></div><footer class="card-view-controls"><p id="foilHint" class="foil-hint">'+'轻点卡面或左右滑动翻面 · 点击空白返回'+'</p><div class="detail-actions"><button type="button" id="fav" class="ghost" aria-pressed="'+(favorite===c.id)+'">'+(favorite===c.id?'★ 已设为最喜欢':'☆ 设为最喜欢')+'</button></div></footer>';
+  el.innerHTML='<div class="card-view-bg" aria-hidden="true">'+art(c)+'</div><header class="card-view-head"><span class="rank-emblem rank-'+tier+'">'+rarity(c)+'</span><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><button type="button" id="closeCard" class="ghost" aria-label="返回上一层">×</button></header><div class="card-view-stage rank-'+tier+'" style="'+ratioAttr(c)+'"><div class="card-view-entry"><div class="inspect-surface '+(holo?'is-holo':'')+'" tabindex="0" role="group" aria-label="卡牌大图：'+escapeHTML(c.name)+'" aria-describedby="foilHint"><div class="card-book"><div class="card-book-face card-picture"><div class="inspect-card">'+art(c,'插画：'+c.name)+glitch(c)+(holo?finish:'')+'<span class="inspect-border" aria-hidden="true"></span><span class="rank-idle" aria-hidden="true"></span></div></div><div class="card-book-face card-data" aria-hidden="true" inert><div class="card-data-bg" aria-hidden="true">'+art(c)+'</div><div class="card-data-scroll"><div class="data-header"><span>CREATOR NOTES</span><h3>创作档案</h3><p>'+escapeHTML(c.name)+' · '+rarity(c)+(c.obfuscated?' · 混淆版':'')+'</p></div><a class="primary save-card-image" href="'+escapeHTML(c.src)+'" download="'+escapeHTML(saveName(c))+'">保存大图</a>'+(c.obfuscated?'<p class="save-note">保存的是未缩小的混淆版本，可通过下方按钮进入解混淆。</p>':'')+(c.obfuscated?'<button type="button" id="cardUnmix" class="ghost card-unmix-link">去解混淆</button>':'')+generationPanel(c)+'</div></div></div></div></div></div><footer class="card-view-controls"><p id="foilHint" class="foil-hint">'+'轻点卡面或左右滑动翻面 · 点击空白返回'+'</p><div class="detail-actions"><button type="button" id="fav" class="ghost" aria-pressed="'+(favorite===c.id)+'">'+(favorite===c.id?'★ 已设为最喜欢':'☆ 设为最喜欢')+'</button></div></footer>';
   const surface=el.querySelector('.inspect-surface'),stage=el.querySelector('.card-view-stage'),face=el.querySelector('.card-picture'),back=el.querySelector('.card-data'),entry=el.querySelector('.card-view-entry');
   const cardImage=surface.querySelector('.inspect-card img'),picture=surface.querySelector('.inspect-card');
   if(cardImage){
@@ -160,7 +162,8 @@ function openInfo(c,forceFoil=false,origin=null){
   // Keep one stable hit area while the visible card turns inside it.
   // On mobile the same angle drives a flat, one-face-at-a-time rendering.
   let angle=0,visualAngle=0,frame=0,gesture=null,motion=false,ignoreClickUntil=0;
-  let visibleBack=false;
+  let visibleBack=false,touchFlip=null;
+  const compact=()=>pocket.matches||matchMedia("(pointer: coarse)").matches;
   const book=surface.querySelector('.card-book');
   const interactive=t=>t.closest('a,button,input,select,textarea,label');
   function paint(deg){
@@ -185,7 +188,7 @@ function openInfo(c,forceFoil=false,origin=null){
    if(commit)angle=target;
    leave(surface);inspectDrag=null;
    stage.classList.remove('flip-dragging');stage.classList.add('flip-settling');motion=true;
-   const duration=reduced.matches?0:Math.max(140,Math.min(420,Math.abs(distance)*2.15));
+   const duration=reduced.matches?0:compact()?Math.max(105,Math.min(300,Math.abs(distance)*1.6)):Math.max(140,Math.min(420,Math.abs(distance)*2.15));
    const begin=performance.now();
    function step(now){
     if(!surface.isConnected||!info.open){motion=false;return}
@@ -202,7 +205,7 @@ function openInfo(c,forceFoil=false,origin=null){
   const flip=(dir=1)=>{if(!motion&&!gesture)animateTo(angle+dir*180,true)};
   $('closeCard').onclick=returnViewer;
   const unmixLink=$('cardUnmix');if(unmixLink)unmixLink.onclick=()=>{$('unmixButton').click()};
-  const threshold=()=>Math.min(42,Math.max(22,surface.clientWidth*.12));
+  const threshold=()=>compact()?Math.min(28,Math.max(16,surface.clientWidth*.075)):Math.min(42,Math.max(22,surface.clientWidth*.12));
   function finishDrag(e,cancelled=false){
    if(gesture?.id!==e.pointerId)return;
    const g=gesture;gesture=null;
@@ -216,7 +219,7 @@ function openInfo(c,forceFoil=false,origin=null){
    try{if(surface.hasPointerCapture(e.pointerId))surface.releasePointerCapture(e.pointerId)}catch{}
   }
   surface.addEventListener('pointerdown',e=>{
-   if(!e.isPrimary||e.button!==0||gesture||motion||interactive(e.target))return;
+   if(e.pointerType==='touch'||!e.isPrimary||e.button!==0||gesture||motion||interactive(e.target))return;
    ignoreClickUntil=0;
    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,dir:0,armed:false,moved:false,vertical:false};
    // Preserve the native vertical scroll on the notes side; only claim horizontal movement.
@@ -241,8 +244,45 @@ function openInfo(c,forceFoil=false,origin=null){
   surface.addEventListener('pointerup',e=>finishDrag(e));
   surface.addEventListener('pointercancel',e=>finishDrag(e,true));
   surface.addEventListener('lostpointercapture',e=>finishDrag(e,true));
+  // Dedicated touch path: native vertical notes scroll stays enabled, while
+  // a horizontal gesture is claimed before the browser cancels pointer events.
+  surface.addEventListener('touchstart',e=>{
+   if(e.touches.length!==1||motion||gesture||interactive(e.target)){touchFlip=null;return}
+   const t=e.touches[0];touchFlip={id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0,dir:0,axis:'',start:performance.now()};
+  },{passive:true});
+  surface.addEventListener('touchmove',e=>{
+   const g=touchFlip;if(!g)return;
+   const t=Array.from(e.touches).find(x=>x.identifier===g.id);if(!t)return;
+   g.dx=t.clientX-g.x;g.dy=t.clientY-g.y;
+   if(!g.axis){
+    if(Math.abs(g.dx)>=7&&Math.abs(g.dx)>=Math.abs(g.dy)*.9){g.axis='x';g.dir=Math.sign(g.dx);stage.classList.add('flip-dragging');leave(surface)}
+    else if(Math.abs(g.dy)>10&&Math.abs(g.dy)>Math.abs(g.dx)*1.18)g.axis='y';
+   }
+   if(g.axis==='x'){
+    if(e.cancelable)e.preventDefault();
+    const progress=Math.max(0,Math.min(.90,g.dx*g.dir/(threshold()*2.65)));
+    if(!reduced.matches)paint(angle+g.dir*180*progress);
+   }
+  },{passive:false});
+  function finishTouch(e,cancelled=false){
+   const g=touchFlip;if(!g)return;
+   const t=Array.from(e.changedTouches).find(x=>x.identifier===g.id);if(!t&&!cancelled)return;
+   touchFlip=null;
+   if(g.axis==='y')return;
+   const dx=t?t.clientX-g.x:g.dx,dy=t?t.clientY-g.y:g.dy;
+   const horizontal=g.axis==='x'||Math.abs(dx)>=15&&Math.abs(dx)>=Math.abs(dy)*.9;
+   if(horizontal){
+    if(e.cancelable)e.preventDefault();ignoreClickUntil=performance.now()+500;
+    const dir=g.dir||Math.sign(dx)||1,commit=!cancelled&&(dx*dir>=threshold()||dx*dir>=13&&performance.now()-g.start<180);
+    animateTo(commit?angle+dir*180:angle,commit);
+   }else if(!cancelled&&Math.hypot(dx,dy)<10){
+    if(e.cancelable)e.preventDefault();ignoreClickUntil=performance.now()+450;flip();
+   }
+  }
+  surface.addEventListener('touchend',e=>finishTouch(e),{passive:false});
+  surface.addEventListener('touchcancel',e=>finishTouch(e,true),{passive:false});
   surface.addEventListener('click',e=>{
-   if(interactive(e.target)||motion||performance.now()<ignoreClickUntil)return;
+   if(interactive(e.target)||motion||touchFlip||performance.now()<ignoreClickUntil)return;
    e.stopPropagation();flip();
   });
   surface.addEventListener('keydown',e=>{if(e.target===surface&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip()}});
@@ -307,7 +347,7 @@ info.addEventListener('pointerout',e=>{
 });
 function endInspect(e){if(inspectDrag?.id===e.pointerId){leave(inspectDrag.el);inspectDrag=null}}
 for(const name of ['pointerup','pointercancel','lostpointercapture'])info.addEventListener(name,endInspect);
-info.addEventListener('close',()=>{viewerReturn=null;blankPress=null;stopMouseSweep();cancelGesture();inspectDrag=null;leave(info.querySelector('.inspect-surface'));info.classList.remove('card-view');setGlitchEdge(info,false);if(autoOpen)scheduleAuto(300)});
+info.addEventListener('close',()=>{viewerReturn=null;blankPress=null;stopMouseSweep();cancelGesture();inspectDrag=null;leave(info.querySelector('.inspect-surface'));info.classList.remove('card-view');setGlitchEdge(info,false);if(autoOpen)scheduleAuto(300);else if(show.open&&phase==='table')reelRun()});
 info.addEventListener('keydown',e=>{
  const el=e.target.closest('.inspect-surface');
  const m={ArrowLeft:[.18,.5],ArrowRight:[.82,.5],ArrowUp:[.5,.18],ArrowDown:[.5,.82],Home:[.5,.5]}[e.key];
@@ -377,7 +417,7 @@ function showKeepsake(){
  const fav=deck.findIndex(c=>c.id===favorite);choose(fav===-1?Math.max(0,deck.findIndex(rareCard)):fav);
 }
 function packStart(){
- stopAuto();stopMouseSweep();
+ stopAuto();stopMouseSweep();resetReel(0);
  clearTimeout(dealTimer);effectTimers.forEach(clearTimeout);effectTimers=[];cancelGesture();endRare();blockUntil=0;viewIndex=0;
  scene.classList.remove('pack-complete','board','fresh-pack');deck=StarsDraw.draw(cards,8);predecodeDeck(deck);scene.dataset.packRank=deck.some(c=>c.tier==='legendary')?'legendary':deck.some(c=>c.tier==='rare')?'rare':'normal';scene.style.setProperty('--card-count',deck.length);scene.classList.add('sealed');
  foil=deck.findIndex(rareCard);opened=new Set();phase='sealed';tear=null;touch=null;live.textContent='';
@@ -392,33 +432,78 @@ function rip(skip=false){
  b?.classList.replace('pulling','opening');b?.classList.add('opening');
  scene.dispatchEvent(new CustomEvent('pack-rip',{detail:{tile:b}}));
  const skipButton=scene.querySelector('[data-action="oneclick"]');if(skipButton){skipButton.dataset.action='skip';skipButton.textContent='点击跳过铺牌等待';skipButton.classList.remove('one-click-open');}
- if(skip||reduced.matches)deal(skip);else dealTimer=setTimeout(()=>deal(false),870);
+ if(skip||reduced.matches)deal(skip);else dealTimer=setTimeout(()=>deal(false),1150);
 }
 function deal(immediate){
  sweepPoint=null;
  clearTimeout(dealTimer);
- const fresh=phase==='dealing';scene.dataset.packRank=deck.some(c=>c.tier==='legendary')?'legendary':deck.some(c=>c.tier==='rare')?'rare':'normal';phase='table';scene.classList.replace('sealed','board');scene.classList.toggle('fresh-pack',fresh);if(fresh)effectTimers.push(setTimeout(()=>scene.classList.remove('fresh-pack'),1700));
- scene.innerHTML='<div class="scene-idle" aria-hidden="true"><i></i><i></i><i></i></div><div class="salon-heading"><p class="salon-eyebrow">'+pool.edition+'</p><h2 id="stageTitle" tabindex="-1">'+pool.name+'</h2></div><div class="rail" aria-label="卡牌手势区"><div class="salon-runway" aria-hidden="true"></div><div class="table">'+deck.map((c,i)=>'<div class="slot" style="--i:'+i+';--dx:'+(((deck.length-1)/2-i)*21)+'px;--angle:'+((i-(deck.length-1)/2)*3)+'deg;'+(immediate?'animation:none;':'')+'"><button type="button" aria-label="翻开第 '+(i+1)+' 张'+(rareCard(c)?'，'+rarity(c)+'卡背':'')+'" class="tile back-tier-'+(c.tier||'normal')+'" data-i="'+i+'" style="--tone:'+c.tone+';'+ratioAttr(c)+'"><span class="tilt"><span class="flipper"><span class="face back" aria-hidden="true">'+(rareCard(c)?'<span class="back-rarity"><i></i><b>'+(c.tier==='legendary'?'SSR':'SR')+'</b></span>':'')+'</span><span class="face front" aria-hidden="true">'+art(c)+glitch(c)+(rareCard(c)?finish:'')+'<span class="card-index">'+String(cards.indexOf(c)+1).padStart(2,'0')+'</span><span class="face-copy">'+(rareCard(c)||c.obfuscated?'<small>'+rarity(c)+'</small>':'')+'<strong>'+c.name+'</strong></span></span></span></span></button></div>').join('')+'</div></div><footer class="table-foot"><div class="draw-status"><div class="draw-progress"><span class="draw-label">已翻开</span><span id="counter">00 <small>/ '+String(deck.length).padStart(2,'0')+'</small></span></div><div class="draw-pips" aria-label="卡包揭晓进度">'+deck.map((_,i)=>'<span class="draw-pip" data-pip="'+i+'" aria-hidden="true"></span>').join('')+'</div></div><div class="draw-guide"><p id="hint">'+(pocket.matches?'轻点或向右滑翻牌 · 滑后按住可连翻':'点击翻牌，或按住鼠标从左向右拖过卡背')+'</p><span class="hold-caption" aria-hidden="true">连翻中 · 松手暂停</span><div class="gesture-track" aria-hidden="true"><span></span><i></i></div><div class="small-row review" hidden><button type="button" class="ghost" data-action="prev" aria-label="回看上一张">‹</button><span id="reviewIndex"></span><button type="button" class="ghost" data-action="next" aria-label="回看下一张">›</button></div></div><div class="small-row" id="tableActions"><button type="button" class="primary" data-action="advance">翻下一张 <span aria-hidden="true">✧</span></button><button type="button" class="ghost" data-action="auto">一键翻完</button></div></footer><div class="rare-scene" hidden aria-hidden="true"></div>';
- for(const i of opened){const b=scene.querySelector('[data-i="'+i+'"]');b.classList.add('revealed');if(rareCard(deck[i]))b.classList.add('foil',deck[i].tier);b.setAttribute('aria-label','查看插画：'+deck[i].name+'，'+rarity(deck[i]))}updateBoard();$('stageTitle').focus({preventScroll:true});updatePlay();
+ const fresh=phase==='dealing';scene.dataset.packRank=deck.some(c=>c.tier==='legendary')?'legendary':deck.some(c=>c.tier==='rare')?'rare':'normal';phase='table';scene.classList.replace('sealed','board');scene.classList.toggle('fresh-pack',fresh&&!immediate&&!reduced.matches);if(fresh&&!immediate&&!reduced.matches)effectTimers.push(setTimeout(()=>scene.classList.remove('fresh-pack'),1550));
+ scene.innerHTML='<div class="scene-idle" aria-hidden="true"><i></i><i></i><i></i></div><div class="salon-heading"><p class="salon-eyebrow">'+pool.edition+'</p><h2 id="stageTitle" tabindex="-1">'+pool.name+'</h2></div><div class="rail" aria-label="卡牌手势区"><div class="salon-runway" aria-hidden="true"></div><div class="reel-focus" aria-hidden="true"><i></i><i></i></div><div class="table">'+deck.map((c,i)=>'<div class="slot" style="--i:'+i+';--dx:'+(((deck.length-1)/2-i)*21)+'px;--angle:'+((i-(deck.length-1)/2)*3)+'deg;'+(immediate?'animation:none;':'')+'"><button type="button" aria-label="翻开第 '+(i+1)+' 张'+(rareCard(c)?'，'+rarity(c)+'卡背':'')+'" class="tile back-tier-'+(c.tier||'normal')+'" data-i="'+i+'" style="--tone:'+c.tone+';'+ratioAttr(c)+'"><span class="tilt"><span class="flipper"><span class="face back" aria-hidden="true">'+(rareCard(c)?'<span class="back-rarity"><i></i><b>'+(c.tier==='legendary'?'SSR':'SR')+'</b></span>':'')+'</span><span class="face front" aria-hidden="true">'+art(c)+glitch(c)+(rareCard(c)?finish:'')+'<span class="card-index">'+String(cards.indexOf(c)+1).padStart(2,'0')+'</span><span class="face-copy">'+(rareCard(c)||c.obfuscated?'<small>'+rarity(c)+'</small>':'')+'<strong>'+c.name+'</strong></span></span></span></span></button></div>').join('')+'</div></div><footer class="table-foot"><div class="draw-status"><div class="draw-progress"><span class="draw-label">已翻开</span><span id="counter">00 <small>/ '+String(deck.length).padStart(2,'0')+'</small></span></div><div class="draw-pips" aria-label="卡包揭晓进度">'+deck.map((_,i)=>'<span class="draw-pip" data-pip="'+i+'" aria-hidden="true"></span>').join('')+'</div></div><div class="draw-guide"><p id="hint">'+(pocket.matches?'轻点或右滑翻牌 · 左滑浏览 · 按住连翻':'鼠标左右移动滚筒 · 按住向右拖动翻牌')+'</p><span class="hold-caption" aria-hidden="true">连翻中 · 松手暂停</span><div class="gesture-track" aria-hidden="true"><span></span><i></i></div><div class="small-row review" hidden><button type="button" class="ghost" data-action="prev" aria-label="回看上一张">‹</button><span id="reviewIndex"></span><button type="button" class="ghost" data-action="next" aria-label="回看下一张">›</button></div></div><div class="small-row" id="tableActions"><button type="button" class="primary" data-action="advance">翻下一张 <span aria-hidden="true">✧</span></button><button type="button" class="ghost" data-action="auto">一键翻完</button></div></footer><div class="rare-scene" hidden aria-hidden="true"></div>';
+ for(const i of opened){const b=scene.querySelector('[data-i="'+i+'"]');b.classList.add('revealed');if(rareCard(deck[i]))b.classList.add('foil',deck[i].tier);b.setAttribute('aria-label','查看插画：'+deck[i].name+'，'+rarity(deck[i]))}resetReel(fresh&&!pocket.matches?Math.floor((deck.length-1)/2):viewIndex);reelSlots=[...scene.querySelectorAll('.slot')];paintReel();updateBoard();$('stageTitle').focus({preventScroll:true});updatePlay();
  live.textContent='已铺开 '+deck.length+' 张卡。'+(pocket.matches?'向右滑翻牌。':'按住鼠标向右拖过卡背翻开。');
- if(autoOpen){setAutoUI();scheduleAuto(immediate?220:720)}
+ if(autoOpen){setAutoUI();scheduleAuto(immediate||reduced.matches?220:1570)}
+}
+const reelClamp=x=>Math.max(0,Math.min(Math.max(0,deck.length-1),x));
+function reelOffset(i,pos){
+ let d=i-pos;
+ if(deck.length>=5){const half=deck.length/2;d=((d+half)%deck.length+deck.length)%deck.length-half}
+ return d;
+}
+function resetReel(i=0){
+ cancelAnimationFrame(reelFrame);reelFrame=0;reelLast=0;reelVelocity=0;reelPos=reelTarget=reelClamp(i);reelSlots=[];
+}
+function paintReel(){
+ if(pocket.matches)return;
+ const focus=Math.round(reelPos);
+ for(let i=0;i<reelSlots.length;i++){
+  const slot=reelSlots[i],d=reelOffset(i,reelPos),dist=Math.abs(d),a=Math.min(1.57,dist*.425),depth=1-Math.cos(a);
+  const x=50+Math.sign(d)*49*Math.sin(a);
+  slot.style.setProperty('--reel-x',(x-50)+'vw');
+  slot.style.setProperty('--reel-y',(-7*depth)+'dvh');
+  slot.style.setProperty('--arc-scale',String(1-.41*depth));
+  slot.style.setProperty('--arc-turn',(Math.sign(d)*Math.min(43,dist*11))+'deg');
+  slot.style.setProperty('--arc-blur',(Math.round(Math.min(3,Math.pow(dist/3.6,1.7)*3)*4)/4)+'px');
+  slot.style.setProperty('--arc-light',String(Math.round((1-Math.min(.30,dist*.081))*50)/50));
+  slot.style.setProperty('--arc-z',String(40-Math.round(dist*7)));
+  slot.style.setProperty('--arc-opacity',String(dist>3.45?Math.max(0,(3.95-dist)/.5):1));
+  slot.classList.toggle('reel-center',i===focus);
+  slot.classList.toggle('reel-back',dist>=3.94);
+ }
+ const rail=scene.querySelector('.rail');if(rail&&rail.dataset.focus!==String(focus))rail.dataset.focus=String(focus);
+}
+function reelTick(now){
+ reelFrame=0;
+ if(pocket.matches||!show.open||phase!=='table'||info.open){reelLast=0;reelVelocity=0;return}
+ const dt=reelLast?Math.min(45,now-reelLast):16;reelLast=now;
+ if(reelVelocity&&!mouseSweep&&!autoOpen&&!rareActive()){
+  reelTarget=reelClamp(reelTarget+reelVelocity*dt/1000);
+  if((reelTarget===0&&reelVelocity<0)||(reelTarget===deck.length-1&&reelVelocity>0))reelVelocity=0;
+ }
+ const amount=reduced.matches?1:1-Math.exp(-dt/75);
+ reelPos+=(reelTarget-reelPos)*amount;
+ if(Math.abs(reelTarget-reelPos)<.008)reelPos=reelTarget;
+ paintReel();
+ if(reelVelocity||reelPos!==reelTarget){reelFrame=requestAnimationFrame(reelTick)}else reelLast=0;
+}
+function reelRun(){if(!reelFrame&&!pocket.matches)reelFrame=requestAnimationFrame(reelTick)}
+function reelFocus(i){reelVelocity=0;reelTarget=reelClamp(i);reelRun()}
+function reelStop(snap=true){reelVelocity=0;if(snap)reelTarget=Math.round(reelTarget);reelRun()}
+function reelHover(e){
+ if(pocket.matches||phase!=='table'||scene.classList.contains('fresh-pack')||mouseSweep||info.open||autoOpen||rareActive()||e.buttons)return;
+ const rail=e.target.closest('.rail');
+ if(!rail){if(reelVelocity)reelStop();return}
+ const r=rail.getBoundingClientRect(),x=(e.clientX-r.left)/Math.max(1,r.width)*2-1,abs=Math.abs(x);
+ if(abs<.20){if(reelVelocity)reelStop();return}
+ reelVelocity=Math.sign(x)*Math.min(6.2,Math.pow((abs-.20)/.80,1.35)*6.2);reelRun();
 }
 function syncView(){
  if(phase!=='table')return;
  const n=deck.findIndex((_,i)=>!opened.has(i));
  scene.querySelectorAll('.tile').forEach((b,i)=>{
-  const slot=b.parentElement,d=(i-(deck.length-1)/2)/Math.max(1,(deck.length-1)/2);
-  // Fixed desktop arc: preserve hit geometry across a held mouse sweep.
-  const a=d*1.25,depth=1-Math.cos(a);
+  const slot=b.parentElement;
   let offset=i-viewIndex;if(deck.length>2){if(offset===deck.length-1)offset=-1;else if(offset===1-deck.length)offset=1;}
-  slot.style.setProperty('--arc-x',(50+47*Math.sin(a)/Math.sin(1.25))+'%');
-  slot.style.setProperty('--arc-y',(50-10*depth)+'%');
-  slot.style.setProperty('--arc-scale',String(1-.39*depth));
-  slot.style.setProperty('--arc-turn',(d*37)+'deg');
-  slot.style.setProperty('--arc-blur',(Math.pow(Math.abs(d),1.7)*2.6)+'px');
-  slot.style.setProperty('--arc-light',String(1-.24*Math.abs(d)));
-  slot.style.setProperty('--arc-z',String(20-Math.round(Math.abs(d)*10)));
   slot.style.setProperty('--mobile-x',(50+offset*46)+'%');
+  slot.style.setProperty('--mobile-deal-x',(-offset*46)+'vw');
   slot.style.setProperty('--mobile-turn',(offset*-24)+'deg');
   slot.classList.toggle('arc-near',Math.abs(offset)===1);
   slot.classList.toggle('in-view',i===viewIndex);
@@ -432,17 +517,17 @@ function syncView(){
  });
  const prev=scene.querySelector('[data-action="prev"]'),next=scene.querySelector('[data-action="next"]');
  if($('reviewIndex'))$('reviewIndex').textContent=String(viewIndex+1).padStart(2,'0')+' / '+String(deck.length).padStart(2,'0');
- if(prev&&next){prev.disabled=viewIndex<=0;next.disabled=viewIndex>=deck.length-1}
+ if(prev&&next){prev.disabled=next.disabled=deck.length<=1}
  setGlitchEdge(show,Boolean(opened.has(viewIndex)&&deck[viewIndex]?.obfuscated));
 }
-pocket.addEventListener('change',()=>{stopMouseSweep();syncView();if(phase==='table'&&opened.size<deck.length&&$('hint'))$('hint').textContent=pocket.matches?'轻点或向右滑翻牌 · 滑后按住可连翻':'点击翻牌，或按住鼠标从左向右拖过卡背'});
+pocket.addEventListener('change',()=>{stopMouseSweep();reelSlots=[...scene.querySelectorAll('.slot')];reelPos=reelTarget=viewIndex;paintReel();syncView();if(phase==='table'&&$('hint'))$('hint').textContent=opened.size===deck.length?(pocket.matches?'左右滑动循环回看 · 轻点看原图':'左右移鼠标回看 · 点击中央牌看原图'):(pocket.matches?'轻点或右滑翻牌 · 左滑浏览 · 按住连翻':'鼠标左右移动滚筒 · 按住向右拖动翻牌')});
 function updateBoard(){
  if(phase!=='table')return;
  $('counter').innerHTML=String(opened.size).padStart(2,'0')+' <small>/ '+String(deck.length).padStart(2,'0')+'</small>';
  if(opened.size===deck.length){
   const focus=$('tableActions').contains(document.activeElement);
   $('stageTitle').textContent=pool.id==='night'?'夜茶留影':'收藏留影';
-  $('hint').textContent='点牌看原图，或选一张做留影。';
+  $('hint').textContent=pocket.matches?'左右滑动循环回看 · 轻点看原图':'左右移鼠标回看 · 点击中央牌看原图';
   scene.classList.add('pack-complete');
   $('tableActions').innerHTML='<button type="button" class="primary" data-action="keepsake">做张纪念卡</button><button type="button" class="ghost" data-action="collection">收藏册</button><button type="button" class="ghost" data-action="replay">再拆一包</button>';
   scene.querySelector('.review').hidden=false;
@@ -531,7 +616,7 @@ function playGlitch(b,c){
  blockUntil=performance.now()+duration;
  scene.classList.add('glitch-active');b.classList.add('glitch-reveal');setGlitchEdge(show,true);
  const notice=document.createElement('button');notice.type='button';notice.className='err-fullscreen';
- notice.style.setProperty('--err-art','url("'+c.src+'")');notice.style.setProperty('--err-r',artRatio(c));
+ notice.style.setProperty('--err-art','url("'+previewSrc(c)+'")');notice.style.setProperty('--err-r',artRatio(c));
  notice.setAttribute('aria-label','故障混淆卡揭晓，点击跳过特效');
  notice.innerHTML='<span class="err-wipe" aria-hidden="true"><span class="err-background"></span><span class="err-grid"></span><span class="err-bars"><i></i><i></i><i></i></span></span><span class="err-presentation"><span class="err-kicker">SYSTEM / SIGNAL CORRUPTED</span><span class="err-artframe">'+art(c,'')+glitch(c)+'</span><strong>数据损坏</strong><span class="err-label">ERR · 故障混淆卡</span><small>点击跳过</small></span><span class="err-sweep" aria-hidden="true"></span>';
  notice.addEventListener('click',e=>{e.stopPropagation();endGlitch(true)});
@@ -543,7 +628,7 @@ function reveal(i,sweep=false){
  if(phase!=='table'||opened.has(i)||!deck[i]||rareActive()||(!sweep&&performance.now()<blockUntil))return false;
  const b=scene.querySelector('[data-i="'+i+'"]'),c=deck[i],rare=rareCard(c),legend=c.tier==='legendary';
  const restoreFocus=pocket.matches&&document.activeElement?.matches('.tile');
- viewIndex=i;syncView();
+ viewIndex=i;if(!pocket.matches)reelFocus(i);syncView();
  blockUntil=performance.now()+(rare?(reduced.matches?920:(legend?LEGEND_TIME:STAR_TIME)):(reduced.matches?120:FLIP_LOCK));
  function showFace(audible){
   scene.dispatchEvent(new CustomEvent('card-reveal',{detail:{tile:b,rare}}));
@@ -564,30 +649,34 @@ function reveal(i,sweep=false){
 }
 function stopMouseSweep(){
  const g=mouseSweep;mouseSweep=null;sweepPoint=null;
- if(g){g.el.classList.remove('mouse-swiping');if(g.armed)eatClickUntil=performance.now()+250;
+ if(g){g.el.classList.remove('mouse-swiping');if(g.armed){eatClickUntil=performance.now()+250;reelStop();}
   try{if(g.el.hasPointerCapture(g.id))g.el.releasePointerCapture(g.id)}catch{}}
 }
 function sweepMove(e){
  const g=mouseSweep;
  if(!g||e.pointerId!==g.id||pocket.matches||e.pointerType!=='mouse'||!(e.buttons&1)||phase!=='table'||opened.size>=deck.length||info.open||!show.open||rareActive()){if(g)stopMouseSweep();return}
- const rail=g.el,curr={x:e.clientX,y:e.clientY};
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;
  if(!g.armed){
-  const dx=curr.x-g.x,dy=curr.y-g.y;
   if(dx<8||dx<Math.abs(dy)*1.15)return;
-  g.armed=true;rail.classList.add('mouse-swiping');sweepPoint={x:g.x,y:g.y};
-  try{rail.setPointerCapture(e.pointerId)}catch{}
+  g.armed=true;g.el.classList.add('mouse-swiping');
+  try{g.el.setPointerCapture(e.pointerId)}catch{}
+  g.frontier=g.start-1;
  }
- const prev=sweepPoint||curr;sweepPoint=curr;
- const dx=curr.x-prev.x;
- if(dx<=0)return;
- const left=prev?prev.x:curr.x,right=curr.x,hit=[];
- for(const b of rail.querySelectorAll('.tile:not(.revealed)')){const r=b.getBoundingClientRect();if(!r.width||!r.height||r.right<left||r.left>right)continue;
-  const cx=Math.max(left,Math.min(right,(r.left+r.right)/2)),y=prev?prev.y+(curr.y-prev.y)*Math.max(0,Math.min(1,(cx-left)/Math.max(1,dx))):curr.y;
-  if(y>=r.top&&y<=r.bottom)hit.push({i:Number(b.dataset.i),x:r.left});
+ const r=g.el.getBoundingClientRect(),span=Math.max(50,r.right-g.x-14),step=span/Math.max(1,deck.length-1-g.start);
+ const target=reelClamp(g.start+Math.max(0,dx)/Math.max(42,step));
+ if(target<g.lastTarget)return;
+ g.lastTarget=target;
+ // Reveal the crossed logical indices, never hit-test moving card rectangles.
+ const end=Math.min(deck.length-1,Math.floor(target+.14));readyAudio();
+ for(let i=g.frontier+1;i<=end;i++){
+  g.frontier=i;
+  if(opened.has(i))continue;
+  if(reveal(i,true)&&(rareCard(deck[i])||deck[i].obfuscated))return;
  }
- hit.sort((a,b)=>a.x-b.x);if(!hit.length)return;readyAudio();
- for(const h of hit){if(reveal(h.i,true)&&(rareCard(deck[h.i])||deck[h.i].obfuscated)){sweepPoint=null;break}}
+ if(mouseSweep===g){reelTarget=opened.size===deck.length?viewIndex:target;reelVelocity=0;reelRun()}
 }
+function reviewMove(delta){if(!deck.length)return;viewIndex=(viewIndex+delta+deck.length)%deck.length;if(!pocket.matches)reelFocus(viewIndex);syncView()}
+function mobileAdvance(){if(!deck.length)return false;for(let k=0;k<deck.length;k++){const i=(viewIndex+k)%deck.length;if(!opened.has(i))return reveal(i)}return false}
 function advance(skipWait=false){
  const n=deck.findIndex((_,i)=>!opened.has(i));
  return n===-1?false:reveal(n,skipWait);
@@ -614,6 +703,7 @@ function autoStep(){
 }
 function beginAuto(){
  if(rareActive()||info.open)return;
+ reelStop(false);if(scene.classList.contains('fresh-pack'))scene.classList.remove('fresh-pack');
  stopMouseSweep();cancelGesture();autoOpen=true;scene.classList.add('auto-opening');
  if(phase==='sealed')rip();
  else if(phase==='table'){setAutoUI();scheduleAuto(120)}
@@ -623,7 +713,7 @@ function holdLoop(initial=false){
  if(!drag?.armed||drag.distance<25||!show.open||info.open||opened.size>=deck.length)return;
  holdTimer=setTimeout(()=>{
   if(!drag?.armed||drag.distance<25||!show.open||info.open)return;
-  scene.classList.add('holding');advance();holdLoop();
+  scene.classList.add('holding');mobileAdvance();holdLoop();
  },Math.max(initial?HOLD_FIRST:HOLD_REPEAT,blockUntil-performance.now()+40));
 }
 function cancelGesture(){
@@ -657,14 +747,14 @@ $('play').onclick=()=>{
  const enter=()=>{
   entering=false;gate.classList.remove('entering');
   show.showModal();document.body.style.overflow='hidden';
-  if(phase==='table'&&opened.size<deck.length){if(needsRestore||scene.querySelector('[data-action=fast]')){scene.className='scene sealed';scene.style.setProperty('--card-count',deck.length);deal(true);needsRestore=false}else $('stageTitle').focus({preventScroll:true})}else {needsRestore=false;packStart();}
+  if(phase==='table'&&opened.size<deck.length){if(needsRestore||scene.querySelector('[data-action=fast]')){scene.className='scene sealed';scene.style.setProperty('--card-count',deck.length);deal(true);needsRestore=false}else {reelSlots=[...scene.querySelectorAll('.slot')];paintReel();$('stageTitle').focus({preventScroll:true})}}else {needsRestore=false;packStart();}
  };
  if(reduced.matches){enter();return}
  entering=true;gate.classList.add('entering');soundOf('tap');setTimeout(enter,280);
 };
 $('closeShow').onclick=()=>show.close();
 show.addEventListener('close',()=>{
- document.body.style.overflow='';stopAuto();
+ document.body.style.overflow='';stopAuto();resetReel(viewIndex);
  if(phase==='dealing'){clearTimeout(dealTimer);phase='idle'}
  tear=null;touch=null;stopMouseSweep();cancelGesture();endRare();blockUntil=0;
  gallery();updatePlay();
@@ -673,9 +763,13 @@ scene.addEventListener('click',e=>{
  if(scene.classList.contains('glitch-active')){endGlitch(true);return}
  if(rareActive())return;
  if(phase==='dealing'){deal(true);return}
+ if(scene.classList.contains('fresh-pack')){scene.classList.remove('fresh-pack');if(autoOpen)scheduleAuto(120);return}
  if(autoOpen&&phase==='table'&&e.target.closest('.rail')){autoStep();return}
- const b=e.target.closest('button');if(!b)return;
  if(e.detail&&performance.now()<eatClickUntil)return;
+ const rail=e.target.closest('.rail');
+ let b=e.target.closest('button');
+ if(rail&&!pocket.matches&&e.detail&&!autoOpen){reelStop();b=scene.querySelector('.tile[data-i="'+Math.round(reelTarget)+'"]')||b}
+ if(!b)return;
  readyAudio();
  switch(b.dataset.action){
   case 'rip':rip();return;
@@ -684,8 +778,8 @@ scene.addEventListener('click',e=>{
   case 'auto':beginAuto();return;
   case 'fast':autoStep();return;
   case 'advance':advance(true);return;
-  case 'prev':viewIndex=Math.max(0,viewIndex-1);syncView();return;
-  case 'next':viewIndex=Math.min(deck.length-1,viewIndex+1);syncView();return;
+  case 'prev':reviewMove(-1);return;
+  case 'next':reviewMove(1);return;
   case 'replay':packStart();return;
   case 'keepsake':showKeepsake();return;
   case 'collection':show.close();gallery();$('collection').scrollIntoView();$('book-title').setAttribute('tabindex','-1');$('book-title').focus({preventScroll:true});return;
@@ -693,15 +787,15 @@ scene.addEventListener('click',e=>{
  if(b.dataset.i===undefined)return;
  const i=Number(b.dataset.i);
  if(!opened.has(i)){reveal(i);}
- else if(performance.now()>=blockUntil)openInfo(deck[i],false,b);
+ else if(performance.now()>=blockUntil){if(!pocket.matches)reelFocus(i);openInfo(deck[i],false,b);}
 });
 scene.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
  eatClickUntil=0;
  const b=e.target.closest('button'), rail=e.target.closest('.rail');
- if(rail&&phase==='table'&&opened.size<deck.length&&!rareActive()&&!info.open&&!autoOpen){
-  if(e.pointerType==='mouse'&&!pocket.matches){stopMouseSweep();mouseSweep={id:e.pointerId,x:e.clientX,y:e.clientY,el:rail,armed:false};sweepPoint={x:e.clientX,y:e.clientY}}
-  else if(e.pointerType!=='mouse')drag={id:e.pointerId,x:e.clientX,y:e.clientY,el:rail,armed:false,distance:0};
+ if(rail&&phase==='table'&&(pocket.matches||opened.size<deck.length)&&!rareActive()&&!info.open&&!autoOpen&&!scene.classList.contains('fresh-pack')){
+  if(e.pointerType==='mouse'&&!pocket.matches){stopMouseSweep();reelStop();const r=rail.getBoundingClientRect(),x=(e.clientX-r.left)/Math.max(1,r.width);const start=x<.18?0:Math.round(reelTarget);mouseSweep={id:e.pointerId,x:e.clientX,y:e.clientY,el:rail,armed:false,start,lastTarget:start};}
+  else if(pocket.matches||e.pointerType!=='mouse')drag={id:e.pointerId,x:e.clientX,y:e.clientY,el:rail,armed:false,distance:0,review:opened.size===deck.length};
  }
  if(!b)return;
  if(b.classList.contains('pack-tear')&&phase==='sealed'){
@@ -723,30 +817,34 @@ scene.addEventListener('pointermove',e=>{
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   const old=drag.distance;drag.distance=dx;
   if(Math.hypot(dx,dy)>22)drag.moved=true;
+  if(drag.review||(!drag.armed&&dx<=-28&&Math.abs(dx)>Math.abs(dy)*1.15)){
+   drag.review=true;if(Math.abs(dx)>=28&&Math.abs(dx)>Math.abs(dy)*1.15){drag.armed=true;try{drag.el.setPointerCapture(e.pointerId)}catch{}}return;
+  }
   if(!drag.armed&&dx>=40&&dx>=Math.abs(dy)*1.35){
    drag.armed=true;drag.el.classList.add('swiping');scene.classList.add('dragging');
    try{drag.el.setPointerCapture(e.pointerId)}catch{}
-   readyAudio();advance();if(!drag)return;holdLoop(true);
+   readyAudio();mobileAdvance();if(!drag)return;holdLoop(true);
   }else if(drag.armed&&dx<25)clearTimeout(holdTimer);
   else if(drag.armed&&old<25&&dx>=25)holdLoop(true);
   scene.style.setProperty('--drag',String(Math.max(0,Math.min(1,dx/83))));
   if(drag.armed)return;
  }
- if(e.pointerType==='mouse')sweepMove(e);
+ if(e.pointerType==='mouse'){if(mouseSweep)sweepMove(e);else reelHover(e)}
  const b=e.target.closest('.tile');
- if(b&&(e.pointerType==='mouse'||touch?.el===b))track(b,e);
+ if(b&&(pocket.matches?touch?.el===b:(e.pointerType==='mouse'&&b.parentElement.classList.contains('reel-center'))))track(b,e);
 });
 scene.addEventListener('pointerout',e=>{const b=e.target.closest('.tile');if(b&&!b.contains(e.relatedTarget))leave(b)});
 function release(e){
  if(mouseSweep?.id===e.pointerId)stopMouseSweep();
- if(drag?.id===e.pointerId)cancelGesture();
+ if(drag?.id===e.pointerId){const g=drag,dx=e.clientX-g.x,dy=e.clientY-g.y;const browse=g.review&&g.armed&&e.type==='pointerup'&&Math.abs(dx)>=28&&Math.abs(dx)>Math.abs(dy)*1.15;cancelGesture();if(browse)reviewMove(dx<0?1:-1);}
  if(tear?.id===e.pointerId){if(tear.moved)eatClickUntil=performance.now()+220;tear.el.style.setProperty('--pull','0');tear.el.classList.remove('pulling');tear=null}
  if(touch?.id===e.pointerId){leave(touch.el);touch=null}
 }
 window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release);
 scene.addEventListener('lostpointercapture',e=>{if(e.target===drag?.el||e.target===mouseSweep?.el)release(e)});
-scene.addEventListener('pointerleave',()=>{if(!mouseSweep?.armed)stopMouseSweep()});
-window.addEventListener('blur',()=>{stopMouseSweep();cancelGesture()});
+scene.addEventListener('pointerleave',()=>{if(!mouseSweep?.armed){stopMouseSweep();reelStop()}});
+window.addEventListener('blur',()=>{stopMouseSweep();cancelGesture();reelStop()});
+scene.addEventListener('focusin',e=>{const b=e.target.closest?.('.tile');if(b&&!pocket.matches&&b.matches(':focus-visible'))reelFocus(Number(b.dataset.i))});
 scene.addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&phase==='table'&&!info.open){e.preventDefault();readyAudio();advance()}});
 scene.addEventListener('contextmenu',e=>{if(e.target.closest('.rail'))e.preventDefault()});
 function coverCard(p){return p.cards.find(c=>c.src===p.cover)}
@@ -857,7 +955,7 @@ async function dbWrite(record){const db=await openLocalDB();return new Promise((
 const localSafe=v=>String(v).replace(/[^\p{L}\p{N} ._()（）-]/gu,' ').trim().slice(0,46)||'本地插画';
 const hashText=s=>{let n=2166136261;for(const x of s)n=Math.imul(n^x.codePointAt(0),16777619);return (n>>>0).toString(36)};
 function hydrate(record){
- const c=record.cards.map(({blob,...rest})=>({...rest,generation:StarsGeneration.publicProfile(rest.generation),src:URL.createObjectURL(blob)}));
+ const c=record.cards.map(({blob,previewBlob,...rest})=>({...rest,generation:StarsGeneration.publicProfile(rest.generation),src:URL.createObjectURL(blob),...(previewBlob?{preview:URL.createObjectURL(previewBlob)}:{})}));
  return {...record,cards:c,cover:c.find(x=>x.id===record.coverId)?.src||c[0].src,thumb:c.find(x=>x.id===record.coverId)?.src||c[0].src,ambient:c.find(x=>x.id===record.ambientId)?.src||c[0].src};
 }
 function registerLocal(record){
@@ -867,7 +965,7 @@ function registerLocal(record){
   document.querySelectorAll('[data-layer="'+old.id+'"],[data-feature="'+old.id+'"]').forEach(el=>el.remove());
   sessions.delete(old.id);
   if(pool===old){phase='idle';deck=[];opened=new Set();needsRestore=false}
-  for(const c of old.cards){URL.revokeObjectURL(c.src)}
+  for(const c of old.cards){URL.revokeObjectURL(c.src);if(c.preview)URL.revokeObjectURL(c.preview)}
  }else pools.push(next);
  allCards.push(...next.cards);renderPoolControls();return next;
 }
@@ -891,7 +989,8 @@ async function decodePreview(f){
   canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.82));
   if(!blob)throw Error('无法生成预览');
-  return {width:w,height:h,artWidth:canvas.width,artHeight:canvas.height,tier,blob};
+  const aw=canvas.width,ah=canvas.height,small=document.createElement('canvas'),ratio=Math.min(1,(tier==='normal'?480:600)/Math.max(aw,ah));small.width=Math.max(1,Math.round(aw*ratio));small.height=Math.max(1,Math.round(ah*ratio));small.getContext('2d').drawImage(canvas,0,0,small.width,small.height);const previewBlob=await new Promise(resolve=>small.toBlob(resolve,'image/webp',.73));
+  return {width:w,height:h,artWidth:aw,artHeight:ah,tier,blob,previewBlob};
  }finally{release()}
 }
 async function importFiles(picked){

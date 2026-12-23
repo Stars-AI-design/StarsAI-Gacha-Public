@@ -1,0 +1,63 @@
+/* V29: interactive cylindrical reel, bottom-fed deal, and cyclic mobile review. */
+#show .scene.sealed:has(.pack-tear.opening){overflow:hidden}
+#show .pack-tear.opening{animation:pack-sink-v29 1.15s cubic-bezier(.42,0,.7,1) both;pointer-events:none;z-index:5}
+#show .pack-tear.opening .pack-skin{animation:pouch-fold-v29 .44s ease-out both}
+#show .pack-tear.opening .pack-cards i{animation:none;opacity:0}
+@keyframes pack-sink-v29{
+ 0%{transform:translateY(0) scale(1);opacity:1}
+ 29%{transform:translateY(-9px) scale(1.035);opacity:1}
+ 42%{transform:translateY(10px) rotate(-2deg) scale(.98);opacity:1}
+ 100%{transform:translateY(105dvh) rotate(5deg) scale(.84);opacity:1}
+}
+@keyframes pouch-fold-v29{0%{transform:none}100%{transform:scaleY(.96) rotate(-1deg)}}
+#show .scene.board .reel-focus{position:absolute;inset:0;z-index:35;pointer-events:none;display:flex;align-items:center;justify-content:space-between;flex-direction:column;padding-block:5%}
+#show .reel-focus i{display:block;width:13px;height:13px;border:solid #f7d3ae;border-width:1px 1px 0 0;transform:rotate(135deg);opacity:.68;filter:drop-shadow(0 0 5px #e9be9b55)}
+#show .reel-focus i:last-child{transform:rotate(-45deg)}
+@media(min-width:651px){
+ #show .scene.board .rail .slot{left:50%;top:50%;transform:translate3d(var(--reel-x,0px),var(--reel-y,0px),0) rotateY(var(--arc-turn,0deg)) scale(var(--arc-scale,1));opacity:var(--arc-opacity,1);transition:none;animation:none!important}
+ #show .scene.board .rail .slot:hover,#show .scene.board .rail .slot:focus-within{filter:blur(var(--arc-blur,0px)) brightness(var(--arc-light,1));z-index:var(--arc-z,10)}
+ #show .scene.board .rail .slot.reel-back{pointer-events:none}
+ #show .scene.board .rail .slot.reel-center{filter:none}
+ #show .scene.board .rail .slot.reel-center .tile{cursor:pointer}
+ #show .scene.board .rail .slot.reel-center .back{box-shadow:0 0 30px #dac1fb30,0 12px 20px #05030fa0}
+ #show .scene.board.fresh-pack .rail .slot{animation:bottom-deal-v29 .76s calc(var(--i)*91ms) cubic-bezier(.18,.74,.18,1) both!important;pointer-events:none}
+ #show .scene.board.fresh-pack .rail .slot.reel-back{visibility:visible}
+ @keyframes bottom-deal-v29{
+  0%{opacity:0;transform:translate3d(0,100dvh,0) rotateY(0) scale(.72)}
+  17%{opacity:1}
+  100%{opacity:var(--arc-opacity,1);transform:translate3d(var(--reel-x,0px),var(--reel-y,0px),0) rotateY(var(--arc-turn,0deg)) scale(var(--arc-scale,1))}
+ }
+}
+#show .scene.board.fresh-pack .rail{overflow:visible}
+#show .scene.board.fresh-pack .reel-focus{opacity:0}
+#show .scene.board.fresh-pack .table-foot{position:relative;z-index:41}
+@media(max-width:650px){
+ #show .scene.board .reel-focus{display:none}
+ #show .scene.board .rail .slot{--mobile-opacity:0;--mobile-scale:.72;--mobile-skew:0deg}
+ #show .scene.board .rail .slot.in-view{--mobile-opacity:1;--mobile-scale:1}
+ #show .scene.board .rail .slot.arc-near{--mobile-opacity:.62;--mobile-scale:.75;--mobile-skew:calc(var(--mobile-turn)*.16)}
+ #show .scene.board.fresh-pack .rail .slot{visibility:visible;pointer-events:none;animation:mobile-bottom-deal-v29 .72s calc(var(--i)*91ms) cubic-bezier(.18,.74,.18,1) both!important}
+ @keyframes mobile-bottom-deal-v29{
+  0%{opacity:0;transform:translate3d(var(--mobile-deal-x,0px),100dvh,0) scale(.75)}
+  20%{opacity:1}
+  100%{opacity:var(--mobile-opacity,0);transform:scale(var(--mobile-scale,.72)) skewY(var(--mobile-skew,0deg))}
+ }
+ #show .scene.board .rail{touch-action:pan-y}
+}
+@media(prefers-reduced-motion:reduce){
+ #show .pack-tear.opening,#show .scene.board.fresh-pack .rail .slot{animation:none!important}
+}
+/* Keep the actual touch hitbox stationary, and render only one lightweight face. */
+@media(max-width:650px),(pointer:coarse){
+ #info.card-view .inspect-surface,#info.card-view .card-data-scroll{touch-action:pan-y;overscroll-behavior-x:none}
+ #info.card-view .card-view-stage.flip-dragging .card-book,
+ #info.card-view .card-view-stage.flip-settling .card-book{
+  transform:translate3d(0,0,0) scaleX(var(--flip-width,1))!important;
+  will-change:transform;transform-style:flat!important;
+ }
+ #info.card-view .card-view-stage .card-data-bg img{filter:blur(6px) saturate(.85) brightness(.58)}
+ #info.card-view .card-view-stage.flip-dragging .glitch-fx,
+ #info.card-view .card-view-stage.flip-settling .glitch-fx{animation-play-state:paused!important;opacity:0}
+ #info.card-view .card-view-stage.flip-dragging .rank-idle,
+ #info.card-view .card-view-stage.flip-settling .rank-idle{animation-play-state:paused!important}
+}
