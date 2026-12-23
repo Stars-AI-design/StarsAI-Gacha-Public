@@ -2,7 +2,7 @@
    Dot Grid and Click Spark. No external scripts, camera or motion permissions. */
 (() => {
  'use strict';
- const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const motion=matchMedia('(prefers-reduced-motion: reduce)'), mobile=matchMedia('(max-width:650px),(pointer:coarse)');
  const show=document.getElementById('show');
  const scene=document.getElementById('scene');
  class LensField {
@@ -10,7 +10,7 @@
    this.cv=canvas;this.host=host;this.active=active;this.home=home;
    this.ctx=canvas.getContext('2d');if(!this.ctx)return;
    this.p={x:0,y:0,tx:0,ty:0,amount:0,target:0};this.pulses=[];
-   this.resize=()=>{this.w=canvas.clientWidth;this.h=canvas.clientHeight;
+   this.resize=()=>{if(!this.home&&mobile.matches){canvas.width=1;canvas.height=1;this.w=this.h=0;return}this.w=canvas.clientWidth;this.h=canvas.clientHeight;
     if(!this.w||!this.h)return;
     const d=Math.min(devicePixelRatio||1,1.5);
     canvas.width=Math.round(this.w*d);canvas.height=Math.round(this.h*d);this.ctx.setTransform(d,0,0,d,0,0);
@@ -34,10 +34,10 @@
    };
    this.wake=()=>{this.resize();if(!this.running&&this.active()&&!motion.matches&&!document.hidden){this.running=true;requestAnimationFrame(this.tick)}};
    this.wake();
-   document.addEventListener('visibilitychange',this.wake);motion.addEventListener('change',this.wake);
+   document.addEventListener('visibilitychange',this.wake);motion.addEventListener('change',this.wake);mobile.addEventListener('change',this.wake);
   }
   burst(x,y,big){
-   if(motion.matches||!this.ctx)return;
+   if(motion.matches||!this.ctx||(!this.home&&mobile.matches))return;
    const r=this.cv.getBoundingClientRect();
    this.pulses.push({x:x-r.left,y:y-r.top,t:performance.now(),big});
    if(this.pulses.length>6)this.pulses.shift();
@@ -73,8 +73,10 @@
  }
  const gate=document.getElementById('nightGate');
  const home=new LensField(gate.querySelector('canvas'),gate,()=>!show.open&&gate.getBoundingClientRect().bottom>0,true);
- const stage=new LensField(show.querySelector('.stage-field'),show,()=>show.open);
- new MutationObserver(()=>{home.wake?.();stage.wake?.()}).observe(show,{attributes:true,attributeFilter:['open']});
+ const stage=new LensField(show.querySelector('.stage-field'),show,()=>show.open&&!mobile.matches&&!document.getElementById('info').open);
+ const onRoomChange=()=>{home.wake?.();stage.wake?.()};
+ new MutationObserver(onRoomChange).observe(show,{attributes:true,attributeFilter:['open']});
+ new MutationObserver(onRoomChange).observe(document.getElementById('info'),{attributes:true,attributeFilter:['open']});
  addEventListener('scroll',()=>{if(!home.running&&home.active())home.wake?.()},{passive:true});
  function burst(e){const el=e.detail.tile;if(!el)return;const r=el.getBoundingClientRect();stage.burst(r.left+r.width/2,r.top+r.height/2,!!e.detail.rare||e.type==='pack-rip')}
  scene.addEventListener('card-reveal',burst);scene.addEventListener('pack-rip',burst);
