@@ -1,0 +1,16 @@
+/* V36: touch-only cyclic reel follows the gesture through fractional positions.
+   Keep V32's flat face rendering and restrict compositing to nearby slots. */
+@media(max-width:650px){
+ #show .scene.board .rail,#show .scene.board .rail .table,#show .scene.board .rail .tile{touch-action:none;overscroll-behavior:none}
+ #show .scene.board:not(.fresh-pack) .rail.mobile-reel .slot{
+  left:50%;top:50%;visibility:hidden;pointer-events:none;transition:none!important;animation:none!important;
+  transform:translate3d(var(--mobile-track-x,0px),0,0) scale(var(--mobile-track-scale,.75))!important;
+  opacity:var(--mobile-track-opacity,0)!important;z-index:var(--mobile-track-z,2);filter:none!important;will-change:auto!important;
+ }
+ #show .scene.board:not(.fresh-pack) .rail.mobile-reel .slot.mobile-present{display:block!important;visibility:visible}
+ #show .scene.board:not(.fresh-pack) .rail.mobile-reel .slot.mobile-present.in-view{pointer-events:auto}
+ #show .scene.board:not(.fresh-pack) .rail.mobile-reel.swiping .slot{pointer-events:none}
+ #show .scene.board:not(.fresh-pack) .rail.mobile-reel .slot:not(.mobile-present){display:none!important}
+ #show .scene.board .rail.mobile-reel .slot .tile{pointer-events:inherit}
+ #show .scene.board .rail.mobile-reel.swiping .slot .tile{pointer-events:none}
+}
