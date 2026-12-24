@@ -145,22 +145,30 @@ function saveName(c){
 }
 // V32: resolve the actual pack's eight images before enabling either open action.
 // The fallback is always the existing safe hosted version, including mixed cards.
-let preloadEpoch=0,packReady=false,packLoading=false;
+const PACK_LOAD_DEADLINE=12000,PREVIEW_BUDGET=8000;
+let preloadEpoch=0,packReady=false,packLoading=false,packLoadAttempt=null;
 function freshImageURL(src){
  try{const u=new URL(src,location.href);if(u.origin===location.origin&&/^https?:$/.test(u.protocol)){u.searchParams.set('retry',String(Date.now()));return u.href}}catch{}
  return src;
 }
-function loadPackImage(src){
+function loadPackImage(src,attempt,cap){
  return new Promise((resolve,reject)=>{
-  const img=new Image();img.decoding='sync';img.fetchPriority='high';let done=false;
-  const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;ok?resolve({img,src}):reject(Error('Image unavailable'))};
-  const timer=setTimeout(()=>finish(false),9000);
-  img.onerror=()=>finish(false);
-  img.onload=()=>{if(!img.naturalWidth){finish(false);return}
-   // Some Android WebViews reject or stall decode() despite a valid loaded image.
+  if(attempt.cancelled||attempt.deadline<=performance.now()){reject(Error('Attempt expired'));return}
+  const img=new Image();img.decoding='sync';img.fetchPriority='high';let done=false,timer=0,wait=0;
+  const finish=ok=>{
+   if(done)return;done=true;clearTimeout(timer);clearTimeout(wait);attempt.cancellers.delete(cancel);img.onload=img.onerror=null;
+   if(ok){resolve({img,src});return}
+   try{img.removeAttribute('src')}catch{}
+   reject(Error('Image unavailable'));
+  };
+  const cancel=()=>finish(false);
+  attempt.cancellers.add(cancel);
+  timer=setTimeout(cancel,Math.max(0,Math.min(cap,attempt.deadline-performance.now())));
+  img.onerror=cancel;
+  img.onload=()=>{if(!img.naturalWidth){cancel();return}
    if(typeof img.decode!=='function'){finish(true);return}
-   const wait=setTimeout(()=>finish(img.naturalWidth>0),1600);
-   img.decode().then(()=>{clearTimeout(wait);finish(true)},()=>{clearTimeout(wait);finish(img.naturalWidth>0)});
+   wait=setTimeout(()=>finish(img.naturalWidth>0),1600);
+   img.decode().then(()=>finish(true),()=>finish(img.naturalWidth>0));
   };
   img.src=src;
  });
@@ -169,7 +177,7 @@ function packLoadUI(loaded,total,failed=0){
  const status=$('packLoadStatus'),progress=$('packLoadProgress'),retry=$('packLoadRetry');
  if(!status||!progress)return;
  progress.max=total;progress.value=loaded;
- status.textContent=packLoading?'正在预加载卡图 '+loaded+'/'+total+(failed?' · '+failed+' 张待重试':''):failed?'有 '+failed+' 张图片未加载成功，保留本次抽卡结果，请重试。':'图片就绪 · '+total+'/'+total+' · 可以拆包';
+ status.textContent=packLoading?'正在预加载卡图 '+loaded+'/'+total:failed?'有 '+failed+' 张图片暂不可用，已加载 '+loaded+'/'+total+'。重试会保留本次抽取，也可关闭返回。':'图片就绪 · '+total+'/'+total+' · 可以拆包';
  status.dataset.state=packLoading?'loading':failed?'error':'ready';
  if(retry)retry.hidden=packLoading||!failed;
  const diag=$('packDiag');if(diag)diag.hidden=packLoading||!failed;
@@ -179,28 +187,43 @@ async function preparePack(retry=false){
  if(packLoading||!['sealed','restoring'].includes(phase))return;
  const ticket=++preloadEpoch,list=deck.slice(),started=performance.now();
  if(!retry)preparedArt.clear();
+ const attempt={cancelled:false,deadline:started+PACK_LOAD_DEADLINE,cancellers:new Set(),abort(){if(this.cancelled)return;this.cancelled=true;for(const cancel of [...this.cancellers])cancel();this.cancellers.clear()}};
+ packLoadAttempt=attempt;
+ const cutoff=setTimeout(()=>attempt.abort(),PACK_LOAD_DEADLINE);
  window.StarsPerf?.event('pack-preload-start',{count:list.length,retry:Boolean(retry)});
  packReady=false;packLoading=true;
- let loaded=list.filter(c=>preparedArt.has(c.id)).length,failed=0,next=0;
+ let loaded=list.filter(c=>preparedArt.has(c.id)).length,next=0;
  const pending=list.filter(c=>!preparedArt.has(c.id));
+ const active=()=>ticket===preloadEpoch&&!attempt.cancelled&&show.open&&['sealed','restoring'].includes(phase);
+ const attemptURL=src=>retry?freshImageURL(src):src;
+ const accept=(c,result,fallback=false)=>{
+  if(!active()||preparedArt.has(c.id))return;
+  preparedArt.set(c.id,result);loaded++;
+  if(fallback)window.StarsPerf?.event('preview-fallback',{tier:c.tier||'normal'});
+  packLoadUI(loaded,list.length);
+ };
  packLoadUI(loaded,list.length);
- const worker=async()=>{while(ticket===preloadEpoch&&next<pending.length){
-  const c=pending[next++];let result;
-  const sources=[...new Set([previewSrc(c),c.src])];
-  if(retry)sources.push(...sources.map(freshImageURL));
-  for(const src of [...new Set(sources)]){try{result=await loadPackImage(src);break}catch{}if(ticket!==preloadEpoch)return}
-  if(ticket!==preloadEpoch)return;
-  if(result){preparedArt.set(c.id,result);loaded++;if(result.src!==previewSrc(c))window.StarsPerf?.event('preview-fallback',{tier:c.tier||'normal'})}else failed++;
-  packLoadUI(loaded,list.length,failed);
+ // Begin every small preview in the current pack so a stalled first card cannot starve later cards.
+ await Promise.all(pending.map(async c=>{
+  try{const result=await loadPackImage(attemptURL(previewSrc(c)),attempt,PREVIEW_BUDGET);accept(c,result)}catch{}
+ }));
+ const failedPreviews=pending.filter(c=>!preparedArt.has(c.id)&&c.src!==previewSrc(c));
+ // Larger fallback art uses the remaining attempt budget, with at most three simultaneous requests.
+ const worker=async()=>{while(active()&&next<failedPreviews.length){
+  const c=failedPreviews[next++];
+  try{const result=await loadPackImage(attemptURL(c.src),attempt,PACK_LOAD_DEADLINE);accept(c,result,true)}catch{}
  }};
- await Promise.all(Array.from({length:Math.min(3,pending.length)},worker));
+ await Promise.all(Array.from({length:Math.min(3,failedPreviews.length)},worker));
+ clearTimeout(cutoff);
  if(ticket!==preloadEpoch||!show.open||!['sealed','restoring'].includes(phase))return;
+ if(packLoadAttempt===attempt)packLoadAttempt=null;
  packLoading=false;packReady=loaded===list.length;
+ const failed=list.length-loaded;
  packLoadUI(loaded,list.length,failed);
  window.StarsPerf?.event('pack-preload-end',{loaded,total:list.length,failed,ms:Math.round(performance.now()-started)});
  if(packReady&&phase==='restoring'){needsRestore=false;deal(true)}
 }
-function resetPackLoad(){preloadEpoch++;packLoading=false;packReady=false}
+function resetPackLoad(){preloadEpoch++;packLoadAttempt?.abort();packLoadAttempt=null;packLoading=false;packReady=false}
 function imageStatus(img,state){
  const parent=img.parentElement;
  if(parent?.matches('.front,.rare-window,.inspect-card,.err-artframe')){
@@ -900,7 +923,7 @@ function reviewMove(delta){if(!deck.length)return;viewIndex=pocket.matches?(view
 function mobileAdvance(fast=false){if(!deck.length)return false;for(let k=0;k<deck.length;k++){const i=(viewIndex+k)%deck.length;if(!opened.has(i))return reveal(i,fast)}return false}
 function mobileDragStart(e,rail){
  const width=rail.getBoundingClientRect().width||innerWidth;
- return {mobile:true,id:e.pointerId,x:e.clientX,y:e.clientY,el:rail,armed:false,mode:'',base:mobileTarget,threshold:Math.min(30,Math.max(20,width*.065)),stride:Math.min(76,Math.max(48,width*.16)),distance:0,requested:0,done:0,nextAt:0,lastMove:performance.now(),review:opened.size===deck.length};
+ return {mobile:true,id:e.pointerId,x:e.clientX,y:e.clientY,el:rail,armed:false,mode:'',base:mobileTarget,threshold:Math.min(30,Math.max(20,width*.065)),stride:Math.min(76,Math.max(48,width*.16)),distance:0,requested:0,distanceDone:0,nextAt:0,lastMove:performance.now(),review:opened.size===deck.length};
 }
 function mobileFlipPump(g){
  clearTimeout(holdTimer);holdTimer=0;
@@ -909,16 +932,17 @@ function mobileFlipPump(g){
  const now=performance.now();
  // Every crossed distance threshold is committed during the gesture itself.
  // No queued flips survive pointerup; a fast swipe cannot lose its crossings.
- while(g.requested>g.done){
+ while(g.requested>g.distanceDone){
   if(!mobileAdvance(true))return;
   if(drag!==g||rareActive())return;
-  g.done++;g.lastMove=now;g.nextAt=now+380;
+  g.distanceDone++;g.lastMove=now;g.nextAt=now+380;
   if(opened.size>=deck.length)return;
  }
  if(now>=g.nextAt&&now-g.lastMove>=380){
   if(!mobileAdvance(true))return;
   if(drag!==g||rareActive())return;
-  g.done++;g.lastMove=now;g.nextAt=now+380;
+  // Timed repeats are additive; they never spend distance thresholds.
+  g.lastMove=now;g.nextAt=now+380;
   if(opened.size>=deck.length)return;
  }
  holdTimer=setTimeout(()=>mobileFlipPump(g),Math.max(20,g.nextAt-now,380-(now-g.lastMove)));
@@ -948,7 +972,7 @@ function moveMobileDrag(e,g){
  g.requested=g.distance<g.threshold?0:Math.min(deck.length,1+Math.floor((g.distance-g.threshold)/g.stride));
  scene.style.setProperty('--drag',String(Math.min(1,g.distance/(g.threshold+g.stride))));
  // Begin shifting as soon as the drag begins, then center each flipped card.
- if(g.requested<=g.done&&g.distance>=0){
+ if(g.requested<=g.distanceDone&&g.distance>=0){
   const f=g.distance<g.threshold?g.distance/g.threshold:(g.distance-g.threshold)%g.stride/g.stride;
   mobileTarget=mobileTarget+mobileOffset(viewIndex,mobileTarget)+.24*Math.max(0,f);mobileRun();
  }
