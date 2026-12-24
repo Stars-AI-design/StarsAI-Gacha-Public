@@ -29,6 +29,8 @@ try{
 const finish='<span class="diffraction" aria-hidden="true"></span><span class="foil-grain" aria-hidden="true"></span><span class="specular" aria-hidden="true"></span>';
 const previewSrc=c=>c.preview||c.src;
 const preparedArt=new Map();
+let disposeDetailArt=null;
+function clearDetailArt(){disposeDetailArt?.();disposeDetailArt=null}
 const renderSrc=c=>preparedArt.get(c.id)?.src||previewSrc(c);
 const art=(c, alt='', extra='')=>'<img src="'+escapeHTML(renderSrc(c))+'" data-art-alternative="'+escapeHTML(c.src)+'" alt="'+escapeHTML(alt)+'" '+extra+'>';
 function audioButton(){for(const id of ['audio','stageSound']){$(id).setAttribute('aria-pressed',String(sound));$(id).querySelector('span').textContent=sound?'音效开':'音效关'}}
@@ -63,6 +65,7 @@ function updateDrawStats(){
  $('allDrawCount').textContent=number(stat.all);
 }
 function openOdds(){
+ clearDetailArt();
  setGlitchEdge(info,false);
  const q=StarsDraw.odds(cards),s=currentStats(),el=$('infoBody');
  info.classList.remove('card-view');viewerReturn=null;blankPress=null;
@@ -97,6 +100,7 @@ function generationPanel(c){
  return summary;
 }
 function lockedInfo(c){
+ clearDetailArt();
  setGlitchEdge(info,false);
  info.classList.remove('card-view');
  $('infoBody').innerHTML='<div class="locked-preview" style="'+ratioAttr(c)+'">'+lockArt(c)+'</div><p class="tag">COLLECTION LOCKED</p><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><p>抽中并翻开这张卡后，才会解锁清晰插画、全息展示与生成信息。</p><button type="button" class="primary" id="lockedDraw">去拆卡包</button>';
@@ -226,25 +230,61 @@ function watchPackArt(root){
   else imageStatus(img,'loading');
  }
 }
+// V35: keep the lightweight card while the existing safe download-size image
+// loads in a separate Image. Only show the decoded higher-resolution element.
+function setupDetailArt(c,picture,preview){
+ const status=picture.querySelector('.detail-hd-status'),label=status.querySelector('.detail-hd-label'),retry=status.querySelector('button');
+ let cancelled=false,job=null,timer=0,serial=0;
+ const valid=t=>!cancelled&&picture.isConnected&&t===serial;
+ function stopPending(){
+  clearTimeout(timer);timer=0;
+  if(job){job.onload=job.onerror=null;job.removeAttribute('src');job=null}
+ }
+ function load(retrying=false){
+  stopPending();const token=++serial;
+  status.hidden=false;status.dataset.state='loading';label.textContent='正在加载高清图…';retry.hidden=true;
+  const img=new Image();job=img;img.alt=preview.alt;img.decoding='async';img.fetchPriority='high';
+  const fail=()=>{
+   if(!valid(token))return;stopPending();status.dataset.state='error';label.textContent='高清图加载失败 · 保留预览';retry.hidden=false;
+   window.StarsPerf?.event('visible-image-failed',{area:'detail'});
+  };
+  const ready=()=>{
+   if(!valid(token)||job!==img)return;
+   if(!img.naturalWidth||!img.naturalHeight){fail();return}
+   clearTimeout(timer);timer=0;img.onload=img.onerror=null;job=null;
+   const current=picture.querySelector('img');
+   if(!current)return;
+   current.replaceWith(img);picture.classList.add('detail-hd-ready');status.hidden=true;
+  };
+  img.onerror=fail;
+  img.onload=()=>{
+   if(!valid(token)||job!==img)return;
+   if(!img.naturalWidth){fail();return}
+   if(typeof img.decode!=='function'){ready();return}
+   // Retain the previous image until decoding is ready; tolerate WebViews
+   // that report a decode rejection on an otherwise valid loaded bitmap.
+   img.decode().then(ready,()=>img.naturalWidth?ready():fail());
+  };
+  timer=setTimeout(fail,12000);
+  img.src=retrying?freshImageURL(c.src):c.src;
+ }
+ retry.addEventListener('click',e=>{e.stopPropagation();load(true)});
+ load();
+ return ()=>{cancelled=true;serial++;stopPending()};
+}
 function openInfo(c,forceFoil=false,origin=null){
+ clearDetailArt();
  const el=$('infoBody');
  viewerReturn=c&&unlocked(c)&&info.open&&origin?.closest?.('.pack-mini')?{card:c.id,scroll:info.scrollTop}:null;blankPress=null;
  if(c&&!unlocked(c)){lockedInfo(c);return}
  info.classList.toggle('card-view',Boolean(c));setGlitchEdge(info,Boolean(c?.obfuscated));
  if(c){
   const holo=!c.obfuscated&&(forceFoil||foils.has(c.id)||rareCard(c)),tier=category(c);
-  el.innerHTML='<div class="card-view-bg" aria-hidden="true">'+art(c)+'</div><header class="card-view-head"><span class="rank-emblem rank-'+tier+'">'+rarity(c)+'</span><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><button type="button" id="closeCard" class="ghost" aria-label="返回上一层">×</button></header><div class="card-view-stage rank-'+tier+'" style="'+ratioAttr(c)+'"><div class="card-view-entry"><div class="inspect-surface '+(holo?'is-holo':'')+'" tabindex="0" role="group" aria-label="卡牌大图：'+escapeHTML(c.name)+'" aria-describedby="foilHint"><div class="card-book"><div class="card-book-face card-picture"><div class="inspect-card">'+art(c,'插画：'+c.name)+glitch(c)+(holo?finish:'')+'<span class="inspect-border" aria-hidden="true"></span><span class="rank-idle" aria-hidden="true"></span></div></div><div class="card-book-face card-data" aria-hidden="true" inert><div class="card-data-bg" aria-hidden="true">'+art(c)+'</div><div class="card-data-scroll"><div class="data-header"><span>CREATOR NOTES</span><h3>创作档案</h3><p>'+escapeHTML(c.name)+' · '+rarity(c)+(c.obfuscated?' · 混淆版':'')+'</p></div><a class="primary save-card-image" href="'+escapeHTML(c.src)+'" download="'+escapeHTML(saveName(c))+'">保存大图</a>'+(c.obfuscated?'<p class="save-note">保存的是未缩小的混淆版本，可通过下方按钮进入解混淆。</p>':'')+(c.obfuscated?'<button type="button" id="cardUnmix" class="ghost card-unmix-link">去解混淆</button>':'')+generationPanel(c)+'</div></div></div></div></div></div><footer class="card-view-controls"><p id="foilHint" class="foil-hint">'+'轻点卡面或左右拖动即翻面 · 点击空白返回'+'</p><div class="detail-actions"><button type="button" id="fav" class="ghost" aria-pressed="'+(favorite===c.id)+'">'+(favorite===c.id?'★ 已设为最喜欢':'☆ 设为最喜欢')+'</button></div></footer>';
+  el.innerHTML='<div class="card-view-bg" aria-hidden="true">'+art(c)+'</div><header class="card-view-head"><span class="rank-emblem rank-'+tier+'">'+rarity(c)+'</span><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><button type="button" id="closeCard" class="ghost" aria-label="返回上一层">×</button></header><div class="card-view-stage rank-'+tier+'" style="'+ratioAttr(c)+'"><div class="card-view-entry"><div class="inspect-surface '+(holo?'is-holo':'')+'" tabindex="0" role="group" aria-label="卡牌大图：'+escapeHTML(c.name)+'" aria-describedby="foilHint"><div class="card-book"><div class="card-book-face card-picture"><div class="inspect-card">'+'<img src="'+escapeHTML(renderSrc(c))+'" alt="'+escapeHTML('插画：'+c.name)+'" decoding="async" fetchpriority="high">'+glitch(c)+(holo?finish:'')+'<span class="inspect-border" aria-hidden="true"></span><span class="rank-idle" aria-hidden="true"></span><div class="detail-hd-status" data-state="loading"><span class="detail-hd-spinner" aria-hidden="true"></span><span class="detail-hd-label" role="status" aria-live="polite">正在加载高清图…</span><button type="button" class="ghost" hidden>重试</button></div></div></div><div class="card-book-face card-data" aria-hidden="true" inert><div class="card-data-bg" aria-hidden="true">'+art(c)+'</div><div class="card-data-scroll"><div class="data-header"><span>CREATOR NOTES</span><h3>创作档案</h3><p>'+escapeHTML(c.name)+' · '+rarity(c)+(c.obfuscated?' · 混淆版':'')+'</p></div><a class="primary save-card-image" href="'+escapeHTML(c.src)+'" download="'+escapeHTML(saveName(c))+'">保存大图</a>'+(c.obfuscated?'<p class="save-note">保存的是未缩小的混淆版本，可通过下方按钮进入解混淆。</p>':'')+(c.obfuscated?'<button type="button" id="cardUnmix" class="ghost card-unmix-link">去解混淆</button>':'')+generationPanel(c)+'</div></div></div></div></div></div><footer class="card-view-controls"><p id="foilHint" class="foil-hint">'+'轻点卡面或左右拖动即翻面 · 点击空白返回'+'</p><div class="detail-actions"><button type="button" id="fav" class="ghost" aria-pressed="'+(favorite===c.id)+'">'+(favorite===c.id?'★ 已设为最喜欢':'☆ 设为最喜欢')+'</button></div></footer>';
   const surface=el.querySelector('.inspect-surface'),stage=el.querySelector('.card-view-stage'),face=el.querySelector('.card-picture'),back=el.querySelector('.card-data'),entry=el.querySelector('.card-view-entry');
   const cardImage=surface.querySelector('.inspect-card img'),picture=surface.querySelector('.inspect-card');
-  if(cardImage){
-   picture.classList.add('art-loading');
-   const ready=()=>{if(!picture.isConnected)return;picture.classList.remove('art-loading');picture.classList.add('art-ready')};
-   const failed=()=>{if(!picture.isConnected)return;picture.classList.remove('art-loading');if(cardImage.naturalWidth)ready();else imageStatus(cardImage,'loading')};
-   const loaded=()=>{if(typeof cardImage.decode==='function')cardImage.decode().then(ready).catch(()=>cardImage.naturalWidth?ready():failed());else ready()};
-   cardImage.addEventListener('load',loaded);
-   watchPackArt(el);
-   if(cardImage.complete&&cardImage.naturalWidth)loaded();
-  }
+  if(cardImage)disposeDetailArt=setupDetailArt(c,picture,cardImage);
+  watchPackArt(el);
   // Keep one stable hit area while the visible card turns inside it.
   // On mobile the same angle drives a flat, one-face-at-a-time rendering.
   let angle=0,visualAngle=0,frame=0,gesture=null,motion=false,ignoreClickUntil=0;
@@ -444,7 +484,7 @@ info.addEventListener('pointerout',e=>{
 });
 function endInspect(e){if(inspectDrag?.id===e.pointerId){leave(inspectDrag.el);inspectDrag=null}}
 for(const name of ['pointerup','pointercancel','lostpointercapture'])info.addEventListener(name,endInspect);
-info.addEventListener('close',()=>{viewerReturn=null;blankPress=null;stopMouseSweep();cancelGesture();inspectDrag=null;leave(info.querySelector('.inspect-surface'));info.classList.remove('card-view');setGlitchEdge(info,false);if(autoOpen)scheduleAuto(300);else if(show.open&&phase==='table')reelRun()});
+info.addEventListener('close',()=>{clearDetailArt();viewerReturn=null;blankPress=null;stopMouseSweep();cancelGesture();inspectDrag=null;leave(info.querySelector('.inspect-surface'));info.classList.remove('card-view');setGlitchEdge(info,false);if(autoOpen)scheduleAuto(300);else if(show.open&&phase==='table')reelRun()});
 info.addEventListener('keydown',e=>{
  const el=e.target.closest('.inspect-surface');
  const m={ArrowLeft:[.18,.5],ArrowRight:[.82,.5],ArrowUp:[.5,.18],ArrowDown:[.5,.82],Home:[.5,.5]}[e.key];

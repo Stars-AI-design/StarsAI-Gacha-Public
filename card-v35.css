@@ -1,0 +1,15 @@
+/* Detail only: preserve the preview while the save-size bitmap decodes. */
+#info.card-view .inspect-card .detail-hd-status{
+ position:absolute;z-index:12;left:50%;bottom:12px;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 20px);
+ padding:8px 12px;border-radius:10px;border:1px solid #fff3e846;background:#160f25e8;
+ color:#f7f0ff;font:600 .8rem/1.35 var(--sans);text-align:center;pointer-events:none;
+ box-shadow:0 4px 20px #0006;
+}
+#info.card-view .inspect-card .detail-hd-status[hidden],#info.card-view .detail-hd-status button[hidden]{display:none!important}
+.detail-hd-spinner{width:17px;height:17px;flex:0 0 17px;border:2px solid #fff3e845;border-top-color:#ffe2ab;border-radius:50%;animation:detail-hd-spin .8s linear infinite}
+@keyframes detail-hd-spin{to{transform:rotate(360deg)}}
+#info.card-view .detail-hd-status[data-state="error"]{color:#ffd7ca}
+.detail-hd-status[data-state="error"] .detail-hd-spinner{display:none}
+#info.card-view .detail-hd-status button{pointer-events:auto;min-height:34px;padding:4px 8px;font-size:.8rem;flex:none}
+@media(prefers-reduced-motion:reduce){.detail-hd-spinner{animation:none}}
