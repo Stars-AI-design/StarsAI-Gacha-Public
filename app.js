@@ -233,7 +233,7 @@ function openInfo(c,forceFoil=false,origin=null){
  info.classList.toggle('card-view',Boolean(c));setGlitchEdge(info,Boolean(c?.obfuscated));
  if(c){
   const holo=!c.obfuscated&&(forceFoil||foils.has(c.id)||rareCard(c)),tier=category(c);
-  el.innerHTML='<div class="card-view-bg" aria-hidden="true">'+art(c)+'</div><header class="card-view-head"><span class="rank-emblem rank-'+tier+'">'+rarity(c)+'</span><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><button type="button" id="closeCard" class="ghost" aria-label="返回上一层">×</button></header><div class="card-view-stage rank-'+tier+'" style="'+ratioAttr(c)+'"><div class="card-view-entry"><div class="inspect-surface '+(holo?'is-holo':'')+'" tabindex="0" role="group" aria-label="卡牌大图：'+escapeHTML(c.name)+'" aria-describedby="foilHint"><div class="card-book"><div class="card-book-face card-picture"><div class="inspect-card">'+art(c,'插画：'+c.name)+glitch(c)+(holo?finish:'')+'<span class="inspect-border" aria-hidden="true"></span><span class="rank-idle" aria-hidden="true"></span></div></div><div class="card-book-face card-data" aria-hidden="true" inert><div class="card-data-bg" aria-hidden="true">'+art(c)+'</div><div class="card-data-scroll"><div class="data-header"><span>CREATOR NOTES</span><h3>创作档案</h3><p>'+escapeHTML(c.name)+' · '+rarity(c)+(c.obfuscated?' · 混淆版':'')+'</p></div><a class="primary save-card-image" href="'+escapeHTML(c.src)+'" download="'+escapeHTML(saveName(c))+'">保存大图</a>'+(c.obfuscated?'<p class="save-note">保存的是未缩小的混淆版本，可通过下方按钮进入解混淆。</p>':'')+(c.obfuscated?'<button type="button" id="cardUnmix" class="ghost card-unmix-link">去解混淆</button>':'')+generationPanel(c)+'</div></div></div></div></div></div><footer class="card-view-controls"><p id="foilHint" class="foil-hint">'+'轻点卡面或左右滑动翻面 · 点击空白返回'+'</p><div class="detail-actions"><button type="button" id="fav" class="ghost" aria-pressed="'+(favorite===c.id)+'">'+(favorite===c.id?'★ 已设为最喜欢':'☆ 设为最喜欢')+'</button></div></footer>';
+  el.innerHTML='<div class="card-view-bg" aria-hidden="true">'+art(c)+'</div><header class="card-view-head"><span class="rank-emblem rank-'+tier+'">'+rarity(c)+'</span><h2 id="infoTitle">'+escapeHTML(c.name)+'</h2><button type="button" id="closeCard" class="ghost" aria-label="返回上一层">×</button></header><div class="card-view-stage rank-'+tier+'" style="'+ratioAttr(c)+'"><div class="card-view-entry"><div class="inspect-surface '+(holo?'is-holo':'')+'" tabindex="0" role="group" aria-label="卡牌大图：'+escapeHTML(c.name)+'" aria-describedby="foilHint"><div class="card-book"><div class="card-book-face card-picture"><div class="inspect-card">'+art(c,'插画：'+c.name)+glitch(c)+(holo?finish:'')+'<span class="inspect-border" aria-hidden="true"></span><span class="rank-idle" aria-hidden="true"></span></div></div><div class="card-book-face card-data" aria-hidden="true" inert><div class="card-data-bg" aria-hidden="true">'+art(c)+'</div><div class="card-data-scroll"><div class="data-header"><span>CREATOR NOTES</span><h3>创作档案</h3><p>'+escapeHTML(c.name)+' · '+rarity(c)+(c.obfuscated?' · 混淆版':'')+'</p></div><a class="primary save-card-image" href="'+escapeHTML(c.src)+'" download="'+escapeHTML(saveName(c))+'">保存大图</a>'+(c.obfuscated?'<p class="save-note">保存的是未缩小的混淆版本，可通过下方按钮进入解混淆。</p>':'')+(c.obfuscated?'<button type="button" id="cardUnmix" class="ghost card-unmix-link">去解混淆</button>':'')+generationPanel(c)+'</div></div></div></div></div></div><footer class="card-view-controls"><p id="foilHint" class="foil-hint">'+'轻点卡面或左右拖动即翻面 · 点击空白返回'+'</p><div class="detail-actions"><button type="button" id="fav" class="ghost" aria-pressed="'+(favorite===c.id)+'">'+(favorite===c.id?'★ 已设为最喜欢':'☆ 设为最喜欢')+'</button></div></footer>';
   const surface=el.querySelector('.inspect-surface'),stage=el.querySelector('.card-view-stage'),face=el.querySelector('.card-picture'),back=el.querySelector('.card-data'),entry=el.querySelector('.card-view-entry');
   const cardImage=surface.querySelector('.inspect-card img'),picture=surface.querySelector('.inspect-card');
   if(cardImage){
@@ -265,11 +265,11 @@ function openInfo(c,forceFoil=false,origin=null){
    face.inert=turned;back.inert=!turned;
    face.setAttribute('aria-hidden',String(turned));back.setAttribute('aria-hidden',String(!turned));
    surface.setAttribute('aria-label',(turned?'创作档案：':'卡牌大图：')+c.name);
-   $('foilHint').textContent='轻点卡面或左右滑动翻面 · 点击空白返回';
+   $('foilHint').textContent='轻点卡面或左右拖动即翻面 · 点击空白返回';
    if(turned)back.querySelector('.card-data-scroll').scrollTop=0;
   }
   function animateTo(target,commit){
-   cancelAnimationFrame(frame);gesture=null;
+   cancelAnimationFrame(frame);
    const start=visualAngle,distance=target-start;
    if(commit)angle=target;
    leave(surface);inspectDrag=null;
@@ -288,14 +288,16 @@ function openInfo(c,forceFoil=false,origin=null){
    }
    if(duration)frame=requestAnimationFrame(step);else step(begin);
   }
-  const flip=(dir=1)=>{if(!motion&&!gesture)animateTo(angle+dir*180,true)};
+  const flip=(dir=1)=>{if(!motion&&!gesture&&!touchFlip)animateTo(angle+dir*180,true)};
   $('closeCard').onclick=returnViewer;
   const unmixLink=$('cardUnmix');if(unmixLink)unmixLink.onclick=()=>{$('unmixButton').click()};
   const threshold=()=>compact()?Math.min(28,Math.max(16,surface.clientWidth*.075)):Math.min(42,Math.max(22,surface.clientWidth*.12));
   function finishDrag(e,cancelled=false){
    if(gesture?.id!==e.pointerId)return;
    const g=gesture;gesture=null;
-   if(g.armed){
+   if(g.committed){
+    ignoreClickUntil=performance.now()+500;leave(surface);
+   }else if(g.armed){
     const dx=e.clientX-g.x;
     const commit=!cancelled&&dx*g.dir>=threshold();
     ignoreClickUntil=performance.now()+400;
@@ -305,7 +307,7 @@ function openInfo(c,forceFoil=false,origin=null){
    try{if(surface.hasPointerCapture(e.pointerId))surface.releasePointerCapture(e.pointerId)}catch{}
   }
   surface.addEventListener('pointerdown',e=>{
-   if(e.pointerType==='touch'||!e.isPrimary||e.button!==0||gesture||motion||interactive(e.target))return;
+   if(e.pointerType==='touch'||!e.isPrimary||e.button!==0||gesture||touchFlip||motion||interactive(e.target))return;
    ignoreClickUntil=0;
    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,dir:0,armed:false,moved:false,vertical:false};
    // Preserve the native vertical scroll on the notes side; only claim horizontal movement.
@@ -315,6 +317,7 @@ function openInfo(c,forceFoil=false,origin=null){
    if(gesture?.id!==e.pointerId)return;
    if(e.pointerType==='mouse'&&!(e.buttons&1)){finishDrag(e,true);return}
    const g=gesture,dx=e.clientX-g.x,dy=e.clientY-g.y;
+   if(g.committed){if(e.cancelable)e.preventDefault();return}
    if(Math.hypot(dx,dy)>8)g.moved=true;
    if(!g.armed&&!g.vertical&&Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15)g.vertical=true;
    if(!g.armed&&!g.vertical&&Math.abs(dx)>=8&&Math.abs(dx)>Math.abs(dy)*1.05){
@@ -325,6 +328,9 @@ function openInfo(c,forceFoil=false,origin=null){
     const progress=Math.max(0,Math.min(.88,(dx*g.dir)/(threshold()*1.8)));
     if(!reduced.matches)paint(angle+g.dir*180*progress);
     if(e.cancelable)e.preventDefault();
+    // Crossing the threshold commits immediately; retain the gesture until
+    // release so a held or continuing swipe cannot turn the next face.
+    if(dx*g.dir>=threshold()){g.committed=true;animateTo(angle+g.dir*180,true)}
    }
   });
   surface.addEventListener('pointerup',e=>finishDrag(e));
@@ -333,12 +339,15 @@ function openInfo(c,forceFoil=false,origin=null){
   // Dedicated touch path: native vertical notes scroll stays enabled, while
   // a horizontal gesture is claimed before the browser cancels pointer events.
   surface.addEventListener('touchstart',e=>{
-   if(e.touches.length!==1||motion||gesture||interactive(e.target)){touchFlip=null;return}
-   const t=e.touches[0];touchFlip={id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0,dir:0,axis:'',start:performance.now()};
+   if(touchFlip||e.touches.length!==1||motion||gesture||interactive(e.target))return;
+   ignoreClickUntil=0;
+   const t=e.touches[0];touchFlip={id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0,dir:0,axis:''};
   },{passive:true});
   surface.addEventListener('touchmove',e=>{
    const g=touchFlip;if(!g)return;
    const t=Array.from(e.touches).find(x=>x.identifier===g.id);if(!t)return;
+   if(g.committed){if(e.cancelable)e.preventDefault();return}
+   if(e.touches.length!==1){touchFlip=null;if(g.axis==='x')animateTo(angle,false);ignoreClickUntil=performance.now()+500;return}
    g.dx=t.clientX-g.x;g.dy=t.clientY-g.y;
    if(!g.axis){
     if(Math.abs(g.dx)>=7&&Math.abs(g.dx)>=Math.abs(g.dy)*.9){g.axis='x';g.dir=Math.sign(g.dx);stage.classList.add('flip-dragging');leave(surface)}
@@ -348,18 +357,20 @@ function openInfo(c,forceFoil=false,origin=null){
     if(e.cancelable)e.preventDefault();
     const progress=Math.max(0,Math.min(.90,g.dx*g.dir/(threshold()*2.65)));
     if(!reduced.matches)paint(angle+g.dir*180*progress);
+    if(g.dx*g.dir>=threshold()){g.committed=true;animateTo(angle+g.dir*180,true)}
    }
   },{passive:false});
   function finishTouch(e,cancelled=false){
    const g=touchFlip;if(!g)return;
    const t=Array.from(e.changedTouches).find(x=>x.identifier===g.id);if(!t&&!cancelled)return;
    touchFlip=null;
+   if(g.committed){if(e.cancelable)e.preventDefault();ignoreClickUntil=performance.now()+500;return}
    if(g.axis==='y')return;
    const dx=t?t.clientX-g.x:g.dx,dy=t?t.clientY-g.y:g.dy;
    const horizontal=g.axis==='x'||Math.abs(dx)>=15&&Math.abs(dx)>=Math.abs(dy)*.9;
    if(horizontal){
     if(e.cancelable)e.preventDefault();ignoreClickUntil=performance.now()+500;
-    const dir=g.dir||Math.sign(dx)||1,commit=!cancelled&&(dx*dir>=threshold()||dx*dir>=13&&performance.now()-g.start<180);
+    const dir=g.dir||Math.sign(dx)||1,commit=!cancelled&&dx*dir>=threshold();
     animateTo(commit?angle+dir*180:angle,commit);
    }else if(!cancelled&&Math.hypot(dx,dy)<10){
     if(e.cancelable)e.preventDefault();ignoreClickUntil=performance.now()+450;flip();
@@ -368,7 +379,7 @@ function openInfo(c,forceFoil=false,origin=null){
   surface.addEventListener('touchend',e=>finishTouch(e),{passive:false});
   surface.addEventListener('touchcancel',e=>finishTouch(e,true),{passive:false});
   surface.addEventListener('click',e=>{
-   if(interactive(e.target)||motion||touchFlip||performance.now()<ignoreClickUntil)return;
+   if(interactive(e.target)||motion||gesture||touchFlip||performance.now()<ignoreClickUntil)return;
    e.stopPropagation();flip();
   });
   surface.addEventListener('keydown',e=>{if(e.target===surface&&(e.key==='Enter'||e.key===' ')){e.preventDefault();flip()}});
